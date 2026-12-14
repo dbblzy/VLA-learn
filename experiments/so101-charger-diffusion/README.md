@@ -1,16 +1,21 @@
 # SO‑101 抓放充电头 · Diffusion Policy
 
-用与 [ACT 实验](../so101-charger-act/README.md)相同的 50 条双相机示范，比较训练速度、动作误差和推理耗时。训练数据按轨迹划分，编号从 0 开始，`4, 9, …, 49` 这 10 条留作验证。只有 40 条训练轨迹参与动作和关节位置的统计。
+输入上一帧和当前帧的正面图、腕部图和关节位置，预测接下来 8 步的关节目标。脚本只做离线计算，不向机械臂发送指令。
 
-[从一个夹爪学去噪](learning-notes.md) · [逐轮结果和矩阵变化](model-details.md) · [实验记录](results.md)
+[去噪入门](learning-notes.md) · [模型结构和矩阵变化](model-details.md) · [训练与验证结果](results.md) · [ACT 对照实验](../so101-charger-act/README.md)
 
-> 权重文件正在上传到 Git LFS。当前已提供代码、训练配置、数据和验证记录。上传完成后可拉取 `model.safetensors`，从头训练无需这份权重。
+**仓库不包含 Diffusion Policy 权重。** [检查点记录](checkpoints/050000/)保留了配置、归一化参数和验证分数。`git lfs pull` 会拉取同级 ACT 实验的双相机视频和 ACT 权重。需要运行本实验时，使用自己的本地模型目录，或按第 3 节从头训练。
 
-## 直接使用 50,000 步权重
+| 想做什么 | 从哪里开始 | 需要什么 |
+| --- | --- | --- |
+| 先看一条预测 | 第 1、2 节 · [infer.py](scripts/infer.py) | 本地权重，CPU 即可。可以直接读取原视频 |
+| 训练自己的模型 | 第 1、3 节 · [prepare.py](scripts/prepare.py)、[train.py](scripts/train.py)、[long_run.py](scripts/long_run.py) | 仓库数据和支持 BF16 的 NVIDIA 显卡 |
+| 跟着数字看 10 轮去噪 | 第 4 节 · [replay_ddim.py](scripts/replay_ddim.py) | 本地权重和训练缓存，CPU 即可 |
+| 对比 ACT 与扩散模型 | 第 5 节 · [evaluate.py](scripts/evaluate.py) | 两个模型的权重、训练缓存和显卡 |
 
-仓库中提供[选中的模型和配置](checkpoints/050000/)、[验证分数](checkpoints/050000/validation.json)和[完整训练代码](scripts/)。DDIM 10 轮和 DDPM 100 轮都是这同一份权重。模型文件为 1,066,516,696 字节，Git LFS 对象的 SHA-256 为 `f00460042a8e272663507c21a453f115f294607e10706c6dc9c62a24ee2b9356`。同级 ACT 实验提供双相机视频、轨迹和元数据。
+## 1. 准备环境
 
-下面是 Windows PowerShell 的完整流程。已有仓库时，进入仓库根目录后执行 `git pull --ff-only` 和 `git lfs pull`，然后从进入实验目录的命令继续。使用 Git LFS 拉取权重和原始视频，完整仓库的 LFS 对象合计约 1.47 GB。
+本次使用 Python 3.11。以下命令在 Windows PowerShell 中运行。已有仓库时，在仓库根目录执行 `git pull --ff-only` 和 `git lfs pull`，然后进入实验文件夹。
 
 ```powershell
 git lfs install
@@ -19,101 +24,146 @@ Set-Location VLA-learn
 git lfs pull
 git lfs ls-files --size
 Set-Location experiments/so101-charger-diffusion
-Get-FileHash checkpoints/050000/model.safetensors -Algorithm SHA256
 
 py -3.11 -m venv .venv
 $py = '.\.venv\Scripts\python.exe'
 & $py -m pip install torch==2.7.1 torchvision==0.22.1 --index-url https://download.pytorch.org/whl/cu128
 & $py -m pip install -r requirements.txt
-& $py scripts/prepare.py runs/cache
-& $py scripts/replay_ddim.py runs/cache checkpoints/050000 --episode 14 --frame 350 --seed 42
 ```
 
-只在 CPU 看回放时，可将安装命令中的 `/cu128` 换成 `/cpu`。回放仅使用 CPU，不会控制机械臂。第一次准备双相机缓存约需 7.67 GiB 磁盘空间，已有同一份缓存时跳过准备命令。回放会依次显示 10 轮去噪中第 2 行的 6 个值，以及夹爪当前读数、示范目标和模型输出。
+只使用 CPU 推理时，把 PyTorch 安装地址末尾的 `/cu128` 换成 `/cpu`。重新打开 PowerShell 后，回到实验文件夹并重新设置 `$py`。Linux 下在相同目录用已安装依赖的 `python` 替换 `& $py`。
 
-### 从头训练的最短路径
+## 2. 用本地模型做一次推理
 
-使用上面的环境和缓存，准备一张支持 BF16 的 NVIDIA GPU。正式训练会把整个图像缓存放入显存。A800 这次运行中，PyTorch 峰值分配约 13.22 GiB。额外留出约 15 GiB 磁盘空间保存 10 份模型和恢复状态。以下命令在当前 PowerShell 会话运行。
+把 `$ckpt` 改成自己的模型目录。下面使用第 3 节生成的目录举例。程序会在里面读取三个配套文件，迁移模型时请一起复制。
+
+```text
+dp-050000/
+├── model.safetensors     学到的模型参数
+├── config.json           模型结构、图像尺寸、动作长度
+└── normalization.json    输入缩放和输出还原所用的统计量
+```
+
+### 从原视频预测
+
+```powershell
+$ckpt = 'runs/long-01/dp-050000'
+& $py scripts/infer.py $ckpt --episode 14 --frame 350 --seed 42 --output runs/actions.json
+```
+
+程序从[原始数据](../so101-charger-act/dataset/)中读取第 14 号轨迹的第 349、350 帧及两组关节位置，无需生成 `rgb.npy`。`--frame` 是轨迹内从 0 开始的帧号。由于需要上一帧，最小可选值为 1。默认在 CPU 上用 DDIM 去噪 10 轮，有可用的 NVIDIA 显卡时可加 `--device cuda`。
+
+终端打印 **8 行 × 6 列**，`runs/actions.json` 保存列名 `joints` 和完整数值 `actions`。下面是本次 50,000 步模型在 CPU 上的首尾两行。不同权重、硬件和随机种子会改变结果。
+
+```text
+       shoulder_pan  shoulder_lift  elbow_flex  wrist_flex  wrist_roll  gripper
+t+0           6.713          2.100      38.213      30.235     -45.335   23.983
+...
+t+7           6.209          3.512      36.438      30.792     -45.559   23.797
+```
+
+从左到右依次是肩部旋转、肩部抬升、肘部弯曲、腕部弯曲、腕部旋转、夹爪。数值已还原为数据集里的目标位置。看第一行最后一列，夹爪当前读数是 `23.39`，模型给出的目标是 `23.98`，示范目标是 `16.43`。这次预测没有跟上示范的合拢动作。示范目标仅用于事后比较。
+
+### 换成自己的图片
+
+准备相邻两个时刻的同步观测，每个时刻有正面图、腕部图和 6 个关节读数。正面图宽高比为 16∶9，腕部图为 4∶3。用原始尺寸的图片，脚本会按训练时的方式缩放、补边和归一化。状态的顺序与上表一致，使用数据集相同的关节刻度。
+
+将以下格式保存为 `input.json`，第一组是上一时刻，第二组是当前时刻。图片路径相对于 JSON 文件所在目录。请换成实际图片及其对应的状态值。
+
+```json
+[
+  {"front": "front-349.png", "wrist": "wrist-349.png", "state": [7.8261, -0.1667, 42.1763, 30.0338, -44.5317, 23.9116]},
+  {"front": "front-350.png", "wrist": "wrist-350.png", "state": [7.8261, -0.1667, 42.1763, 30.0338, -44.5317, 23.3918]}
+]
+```
+
+```powershell
+& $py scripts/infer.py $ckpt --input input.json --output runs/my-actions.json
+```
+
+使用 `--input` 时无需原始视频或训练缓存。`--episode` 和 `--frame` 仅适用于仓库录制数据。
+
+## 3. 从头训练并选择模型
+
+[数据集](../so101-charger-act/dataset/)包含 50 条轨迹，共 27,919 对图像。按整条轨迹划分，编号 `4, 9, 14, 19, 24, 29, 34, 39, 44, 49` 留作验证。只用其余 40 条轨迹计算状态和动作的统计量。
+
+### 准备一次图像缓存
+
+```powershell
+& $py scripts/prepare.py runs/cache
+```
+
+`prepare.py` 顺序解码两路视频，核对帧号和时间。正面图等比缩放到 256 × 144，上下各填充 24 行。腕部图缩放到 256 × 192。两路都保留完整视野。查看 `runs/cache/preview.png` 检查画面。`rgb.npy` 占约 7.67 GiB，已有这份缓存时直接复用，重复准备会提示文件已存在。
+
+### 训练 50,000 步
 
 ```powershell
 & $py -c "import torch; print(torch.cuda.is_available(), torch.cuda.is_bf16_supported())"
 & $py -u scripts/long_run.py runs/cache runs/long-01 --steps 50000
 ```
 
-训练完成后看 `runs/long-01/summary.json` 的 `best_steps`。模型、配置和归一化参数在相应的 `dp-XXXXXX/` 内。仓库中的 `checkpoints/050000/` 用于推理，训练的优化器状态 `latest.pt` 保留在原训练目录。下文的 `python` 指已经安装好这些依赖的 Python。在上面的 PowerShell 会话里可用 `& $py` 代替 `python`。
+第一条命令应输出 `True True`。第二条命令的两个目录依次是缓存目录和新的训练输出目录。正式训练把图像缓存常驻显存，批大小为 8，使用 BF16 混合精度。此次 A800 单卡训练中 PyTorch 峰值分配约 13.22 GiB，包含保存和验证共用时 66 分 44 秒。磁盘还需为 10 份检查点和恢复状态预留约 15 GiB。
 
-| 脚本 | 用途 |
+每 5,000 步保存一次，分别用 DDIM 10 轮和 DDPM 100 轮验证同一份权重。看到 `Validation complete 5000` 表示第一轮验证完成。正式训练使用独立的 50,000 步学习率计划。
+
+| `runs/long-01/` 中的文件 | 用途 |
 | --- | --- |
-| [prepare.py](scripts/prepare.py) | 校验帧号和时间，解码双相机视频 |
-| [train.py](scripts/train.py) | 划分训练和验证数据，准备动作表，搭建模型并更新参数 |
-| [long_run.py](scripts/long_run.py) | 正式训练、每 5,000 步保存和验证、断点恢复 |
-| [evaluate.py](scripts/evaluate.py) | 对照 ACT 和扩散模型，计算前 8 步的动作误差与生成耗时 |
-| [replay_ddim.py](scripts/replay_ddim.py) | 单条样本的 CPU 逐轮回放，默认读取第 14 号轨迹的第 350 帧 |
-
-## 5,000 步试训和 ACT 对照
-
-这部分是单独的短实验，可以跳过。这里使用另一份目录，不覆盖 50,000 步的结果。对照评估会读取同级 `so101-charger-act` 中的权重。
+| `diffusion.json` | 分段平均损失和纯训练用时 |
+| `dp-005000/` 至 `dp-050000/` | 每次保存的三个模型文件和验证报告 `validation.json` |
+| `summary.json` | `complete` 标记最后一次验证是否完成，`best_steps` 记录两种采样方式各自最佳的训练步数 |
+| `latest.pt` | 优化器、随机数和进度等恢复信息，恢复时需要对应步数的模型文件 |
 
 ```powershell
-python -m pip install -r requirements.txt
-$run = 'runs/pilot-01'
-python scripts/prepare.py $run
-python scripts/train.py $run --steps 5000
-python scripts/evaluate.py $run
+$summary = Get-Content -Raw runs/long-01/summary.json | ConvertFrom-Json
+$summary.best_steps
+$ckpt = 'runs/long-01/dp-{0:D6}' -f [int]$summary.best_steps.DDIM10
+& $py scripts/infer.py $ckpt --episode 14 --frame 350
 ```
 
-- `prepare.py` 顺序解码 27,919 对图像，核对每条轨迹的起止位置。正面图等比缩放到 256 × 144，上下各填充 24 行。腕部图缩放到 256 × 192。两路都保留整个视野，关闭模型内部裁剪。预览存到 `preview.png`，缓存 `rgb.npy` 约 7.67 GiB，可重复使用。
-- `train.py` 默认把缓存放入显存。先用仓库权重的内存副本对 ACT 做 220 步速度测试，再从头训练 Diffusion Policy。只需训练后者时加 `--skip-act`，显存不足时加 `--cpu-cache`，改用 CPU 取图。每组实验使用独立输出目录。
-- `evaluate.py` 默认对照仓库里的 ACT 35,000 步权重。如有 ACT 的 5,000 步短动作块权重，加 `--act5000 <pretrained_model目录>`。评估读取录制数据，不连接机械臂。使用其他训练步数时，给训练和评估传入相同的 `--steps`。
+本次两种采样方式都选中了第 50,000 步。验证集共 1,155 个起点，前 8 步共有 55,074 个有效动作分量。DDIM 的归一化平均绝对误差为 `0.077658`，ACT 35,000 步为 `0.091906`。真机抓放成功率还需单独测量。[查看全部十次验证](results.md)。
 
-## 单卡训练 50,000 步
+### 中断后恢复
 
-正式训练从头开始。试训使用了 5,000 步的学习率计划，结束时学习率已接近零，且只保存了模型和归一化参数。正式训练把学习率衰减过程拉长到 50,000 步，单独保存每个阶段的结果。
+确认上一次训练进程已经退出，保留原来的缓存、训练目录、`latest.pt` 和对应检查点。使用相同的总步数恢复。上次保存之后尚未写入检查点的训练步会重做。
 
-在本实验目录运行以下命令。这里只需要同级 ACT 实验的 `dataset/`，可以跳过下载 ACT 权重。先安装训练依赖，再选择一张可用的 GPU。已有 `rgb.npy` 时跳过 `prepare.py`，把缓存目录作为 `long_run.py` 的第一个参数。第二个参数是本次训练的新输出目录。
-
-```bash
-python scripts/prepare.py runs/cache
-python -u scripts/long_run.py runs/cache runs/long-01 --steps 50000
+```powershell
+& $py -u scripts/long_run.py runs/cache runs/long-01 --steps 50000 --resume
 ```
 
-每次更新用 8 份样本，采用 BF16 混合精度。脚本把图像缓存常驻显存。每训练 5,000 步就保存一次模型，再用同一套权重对 10 条验证轨迹分别做 DDIM 10 轮和 DDPM 100 轮去噪。验证期间训练步数会暂时停住。看到 `Validation complete 5000` 就表示第一轮验证结束。
+## 4. 回放每一轮去噪
 
-| 在 `runs/long-01/` 里看什么 | 含义 |
-| --- | --- |
-| `diffusion.json` | 已训练步数、每段训练的平均损失和用时。用时不含保存与验证。 |
-| `dp-005000/` 等目录 | 每份权重、模型配置、归一化参数和该步的 `validation.json`。 |
-| `summary.json` | `best_steps` 分别列出两种采样方式下前 8 步动作误差最低的步数。`complete` 在最后一次验证完成后变为 `true`。 |
-| `latest.pt` | 最近一次保存的步数、优化器和随机数状态。恢复时还要保留对应的 `dp-*/model.safetensors`。 |
-
-如果训练意外中断，确认原进程已经退出，且 `latest.pt` 和对应的模型权重都存在，再用相同的数据、输出目录和总步数恢复。`--steps 50000` 表示训练到第 50,000 步。比如第 5,000 步保存后又训练了 300 步才中断，恢复会从第 5,000 步的记录接着训练，重做那 300 步。
-
-```bash
-python -u scripts/long_run.py runs/cache runs/long-01 --steps 50000 --resume
+```powershell
+& $py scripts/replay_ddim.py runs/cache $ckpt --episode 14 --frame 350 --seed 42
 ```
 
-## 怎样回放笔记里的夹爪动作
+CPU 回放依次打印初始噪声、10 轮去噪中第 2 行的 6 个数，以及夹爪当前读数、示范目标和模型输出。回放做对照时要求同一条轨迹内有上一帧和从当前帧开始的 8 步动作。
 
-[离线回放脚本](scripts/replay_ddim.py)只读录制数据，在 CPU 上显示第 2 行的 6 个数如何从随机噪声变为模型预测。最后三行给出夹爪当前值、人的 8 个目标和模型的 8 个目标。默认选择第 14 号轨迹的第 350 帧，随机种子为 42。前两个路径分别指向含 `rgb.npy` 的缓存目录和含 `model.safetensors`、`config.json`、`normalization.json` 的权重目录。
+| 阶段 | 单个样本的形状 | 每个数字的含义 |
+| --- | --- | --- |
+| 图像输入 | `[1, 2, 2, 3, 192, 256]` | 1 份样本、2 个时刻、2 台相机、3 个颜色通道、高 192、宽 256 |
+| 状态输入 | `[1, 2, 6]` | 每个时刻 5 个关节位置和 1 个夹爪读数 |
+| 观测编码 | `[1, 268]` | 两个时刻各有 `64 + 64 + 6` 个特征 |
+| 整张动作表 | `[1, 16, 6]` | `t−1` 到 `t+14` 的 16 个时刻，每个时刻 6 个目标 |
+| 取出第 2 到第 9 行 | `[1, 8, 6]` | 从当前时刻 `t` 到 `t+7`。去掉单样本维度后打印 8 行 6 列 |
 
-```bash
-python scripts/replay_ddim.py runs/pilot-01 runs/pilot-01/dp-005000
-python scripts/replay_ddim.py runs/cache runs/long-01/dp-050000 --episode 14 --frame 350 --seed 42
+训练时，程序给示范动作加上已知噪声，让网络估计这些噪声，用均方误差更新参数。推理时，从随机表开始反复估计和去除噪声。[逐轮数值与结构图](model-details.md)解释了 16 行动作怎样变成最后的 8 行。
+
+## 5. 可选的 5,000 步试训与 ACT 对照
+
+试训用单独的学习率计划，终点学习率接近零。正式实验第 5,000 步与短试训终点是两份不同的模型。以下命令将试训权重和评估结果放在已准备好 `rgb.npy` 的缓存目录中，避免重复解码视频。
+
+```powershell
+& $py scripts/train.py runs/cache --steps 5000
+& $py scripts/evaluate.py runs/cache --steps 5000
+& $py scripts/infer.py runs/cache/dp-005000 --episode 14 --frame 350
 ```
 
-第一条使用本机试训的目录结构。第二条换成正式训练的最终权重，缓存可沿用第一条的 `runs/pilot-01`。不同硬件或库版本下数值可能有轻微差异。脚本不连接机械臂。
+- `train.py` 默认在内存中载入同级 ACT 权重做 220 步速度测试，再训练扩散模型。只训练后者时加 `--skip-act`。试训显存不足时可加 `--cpu-cache`，让 CPU 保存图像缓存，网络训练仍使用显卡。
+- `evaluate.py` 使用同级 ACT 35,000 步权重，输出 `evaluation.json`。如有 ACT 的 5,000 步短动作块权重，可加 `--act5000 <模型目录>`。更改试训步数后，两个脚本的 `--steps` 要相同。
+- 正式训练已在 `long_run.py` 中逐次验证。用[正式训练记录](metrics/long-01-summary.json)和[对照结果](metrics/evaluation.json)可以直接复核报告中的数据。
 
-## 训练时发生了什么
+## 常见问题
 
-一批 8 份样本，图像张量合并为 `[8, 2, 2, 3, 192, 256]`。两个 `2` 分别代表上一时刻与当前时刻、正面与腕部两台相机。`3` 是 RGB 三通道，最后两个数是高和宽。状态张量为 `[8, 2, 6]`。
-
-每份示范取从 `t−1` 到 `t+14` 的 16 行动作，合起来是 `[8, 16, 6]`。从 100 个噪声等级里为每份样本随机取一个等级，给示范加噪。网络看图像、状态、带噪动作和噪声等级，预测添加的噪声。计算均方误差后更新一次参数。靠近轨迹边界时复制边缘值并屏蔽填充动作，每条训练轨迹的最后 7 帧不作起点。
-
-推理时，先生成一张随机动作表，再多轮去噪。第 1 行对应过去，取第 2 至 9 行作为从 `t` 到 `t+7` 的动作，单样本输出 `[1, 8, 6]`。同一份权重分别测试默认 DDPM 100 轮和 DDIM 10 轮，后者用 `trailing` 时间步间隔。
-
-## 怎么读试训输出
-
-- `act_speed_only.json` 和 `diffusion.json` 记录各时段用时。训练速度对照使用两者的第 21 到 220 步，丢掉 20 步预热。两者使用同一显卡、同一分辨率、同一起始帧序列、相同批大小和 BF16 混合精度，保留各自的观测长度、动作块长度和优化器。缓存准备、验证和写盘另计。
-- `dp-005000/` 保存模型权重、网络配置和本实验脚本使用的归一化参数。这里未保存优化器状态。训练采用 Adam，学习率先用 500 步升到 `1e-4`，再余弦下降。5,000 步和 50,000 步的学习率曲线不同。
-- `evaluation.json` 中的推理延迟测量输入已在显卡上时，生成一整块动作的耗时。每种配置先预热 3 次，再同步计时 15 次。实际推理还要考虑相机、数据传输和机械臂控制的耗时。
-- 离线验证每条轨迹从首帧起每隔 5 帧取样。ACT 原有权重使用原分辨率，Diffusion Policy 使用训练时的缩放图。两者都把动作转换到训练集均值和标准差定义的尺度，比较前 8 步有效动作的平均绝对误差。动作误差不能代替真机成功率。
+- **找不到 `model.safetensors`**　把 `$ckpt` 指向实际保存模型的目录。仓库的 `checkpoints/050000/` 只存元数据。`latest.pt` 用于恢复训练，推理只需第 2 节列出的三个文件。
+- **视频打不开**　在仓库根目录运行 `git lfs pull`，检查 `git lfs ls-files --size` 中两路视频是否已下载。
+- **如何核对原始权重**　本次正式实验的模型大小为 1,066,516,696 字节。执行 `Get-FileHash (Join-Path $ckpt 'model.safetensors') -Algorithm SHA256`，原文件的 SHA-256 为 `f00460042a8e272663507c21a453f115f294607e10706c6dc9c62a24ee2b9356`。重新训练的文件可能不同。

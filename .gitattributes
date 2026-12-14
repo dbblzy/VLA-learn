@@ -1,3 +1,2 @@
 experiments/so101-charger-act/dataset/videos/**/*.mp4 filter=lfs diff=lfs merge=lfs -text
 experiments/so101-charger-act/checkpoints/035000/model.safetensors filter=lfs diff=lfs merge=lfs -text
-experiments/so101-charger-diffusion/checkpoints/050000/model.safetensors filter=lfs diff=lfs merge=lfs -text

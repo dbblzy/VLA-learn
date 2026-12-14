@@ -2,7 +2,7 @@
 
 这里记录我做过的机器人学习实验、跑出来的结果，以及每次弄懂的问题。从 SO‑101 的模仿学习开始，后续继续记录其他模型和任务。
 
-[从 13 个入门问题开始](FAQ.md) · [下载 Diffusion Policy 权重和运行代码](experiments/so101-charger-diffusion/README.md)
+[从 14 个入门问题开始](FAQ.md) · [Diffusion Policy 训练与推理指南](experiments/so101-charger-diffusion/README.md)
 
 ## 学习路线
 
@@ -16,6 +16,8 @@
 | --- | --- | --- |
 | [SO‑101 抓放充电头](experiments/so101-charger-act/README.md) | ACT | 数据和代码已公开，完成离线验证，待测真机成功率 |
 | [SO‑101 抓放充电头](experiments/so101-charger-diffusion/README.md) | Diffusion Policy | [夹爪去噪入门](experiments/so101-charger-diffusion/learning-notes.md) · [和 ACT 的结构对比](experiments/so101-charger-diffusion/model-details.md) · [50,000 步验证结果](experiments/so101-charger-diffusion/results.md) |
+
+Diffusion Policy 实验公开了[训练代码](experiments/so101-charger-diffusion/scripts/long_run.py)、[离线推理代码](experiments/so101-charger-diffusion/scripts/infer.py)、配置和验证记录。权重保存在本地。可以用仓库里的双相机示范从头训练，也可以给推理脚本指定已有的权重目录。
 
 ## 如何补充记录
 

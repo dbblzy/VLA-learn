@@ -47,7 +47,7 @@ ACT 一次并行预测动作表。Diffusion Policy 的训练练习是给示范�
 
 - [x] 把正面和腕部的画面处理到 256 × 192，保留完整视野。见[数据准备和训练代码](experiments/so101-charger-diffusion/README.md)。
 - [x] 用第 14 号验证轨迹第 350 帧，跟踪初始噪声、去噪中途和最终输出时的夹爪目标。[入门例子](experiments/so101-charger-diffusion/learning-notes.md) · [回放数值和模型结构](experiments/so101-charger-diffusion/model-details.md)
-- [x] 正式训练 50,000 步，统一比较两个模型前 8 个动作。见[验证记录](experiments/so101-charger-diffusion/results.md)和[选中的模型](experiments/so101-charger-diffusion/checkpoints/050000)。
+- [x] 正式训练 50,000 步，统一比较两个模型前 8 个动作。见[验证记录](experiments/so101-charger-diffusion/results.md)、[选中检查点的配置](experiments/so101-charger-diffusion/checkpoints/050000/config.json)和[本地推理方法](experiments/so101-charger-diffusion/README.md)。
 - [ ] 统计合拢、抬升和放下各阶段的误差，检查整体平均值容易掩盖的失败片段。
 
 延伸阅读　[Diffusion Policy 项目与演示](https://diffusion-policy.cs.columbia.edu/) · [默认配置](https://github.com/huggingface/lerobot/blob/v0.4.3/src/lerobot/policies/diffusion/configuration_diffusion.py) · [动作切片代码](https://github.com/huggingface/lerobot/blob/v0.4.3/src/lerobot/policies/diffusion/modeling_diffusion.py#L294-L301)

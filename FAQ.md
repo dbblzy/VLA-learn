@@ -1,6 +1,6 @@
 # 学 VLA 时我问过的问题
 
-[学习路线](ROADMAP.md) · [ACT 完整流程图](experiments/so101-charger-act/learning-notes.md) · [用夹爪学扩散模型](experiments/so101-charger-diffusion/learning-notes.md) · [训练、下载和回放](experiments/so101-charger-diffusion/README.md)
+[学习路线](ROADMAP.md) · [ACT 完整流程图](experiments/so101-charger-act/learning-notes.md) · [用夹爪学扩散模型](experiments/so101-charger-diffusion/learning-notes.md) · [训练、推理和回放](experiments/so101-charger-diffusion/README.md)
 
 这里的数字都来自 SO‑101 抓放充电头实验。先看一张图，再找当时卡住的问题。
 
@@ -73,5 +73,14 @@
 ### 13. 平均动作误差更低，就更会抓吗？
 
 比较时固定相同的 1,155 个验证起点和前 8 步有效动作，得到 ACT 约 `0.09191`、扩散模型 DDIM 约 `0.07766`。这些数衡量预测与示范的平均距离。在一次实际离线回放中，扩散模型仍错过了夹爪合拢时机。要回答是否能抓起来，还需单独统计真机任务成功次数和尝试总次数。
+
+### 14. 这次的 Diffusion Policy 比 ACT 大多少？为什么？
+
+| 本次实验 | 模型参数量 | 单个 `model.safetensors` 的大小 |
+| --- | ---: | ---: |
+| [ACT](experiments/so101-charger-diffusion/metrics/act_speed_only.json) | 51,571,590 | 206.49 MB |
+| [Diffusion Policy](experiments/so101-charger-diffusion/metrics/long-01-diffusion.json) | 266,622,758 | 1,066.52 MB |
+
+两份权重都按 32 位浮点数保存，每个数占 4 字节。这次扩散模型的文件约为 ACT 的 **5.16 倍**。其中负责去噪的 1D U-Net 就有约 2.55 亿个参数，占整个扩散模型的约 96%。训练到 50,000 步时，更新的是同一组参数。推理时，同一份权重可以重复使用 10 轮或 100 轮，去噪轮数主要影响运行时间。其他配置下，两个模型的大小比例会变。
 
 后续想学 SmolVLA、π0、π0.5 和 π0.6 时，沿着[学习路线](ROADMAP.md)继续，先看加入文字指令后，机器人多了哪种选择。
