@@ -1,0 +1,108 @@
+# SO‑101 充电头实验 · SmolVLA 和 π0.5 共用代码
+
+[SmolVLA 实验](../so101-charger-smolvla/README.md) · [π0.5 实验](../so101-charger-pi05/README.md) · [四种模型的对比](results.md) · [学习路线](../../ROADMAP.md)
+
+给模型正面图、腕部图、当前关节位置和一句任务指令，它会生成一张 `50 × 6` 的动作表。这里演示怎样微调模型、在验证集回放一帧，以及怎样看懂模型生成第一个夹爪目标的过程。全部脚本只处理离线数据。
+
+**权重保存在本地。** 仓库提供代码、依赖和实验说明。首次运行需要准备公开的基础模型。要复现微调后的预测，还要有自己训练得到的 `best.safetensors` 及同目录的两个 JSON 文件。
+
+## 1. 选择模型并安装环境
+
+下面使用 PowerShell，起点是仓库根目录。运行 π0.5 时把第一行的模型名换成 `pi05` 再执行。两个虚拟环境相互独立，同一个数据缓存可以复用。训练和完整验证使用支持 BF16 的 NVIDIA GPU。
+
+```powershell
+$model = 'smolvla'  # 或 'pi05'
+git lfs install
+git lfs pull --include='experiments/so101-charger-act/dataset/videos/**'
+Set-Location experiments/so101-charger-vla
+py -3.11 -m venv ".venv-$model"
+$py = ".\.venv-$model\Scripts\python.exe"
+& $py -m pip install torch==2.7.1 torchvision==0.22.1 --index-url https://download.pytorch.org/whl/cu128
+& $py -m pip install -r "requirements-$model.txt"
+& $py -c 'import torch, transformers; print(transformers.__version__, torch.cuda.is_available(), torch.cuda.is_bf16_supported())'
+```
+
+Linux 下可以从仓库根目录按下列方式准备其中一个环境。切换模型时请重新指定 `model` 和 `py`。
+
+```bash
+model=smolvla  # 或 pi05
+git lfs pull --include='experiments/so101-charger-act/dataset/videos/**'
+cd experiments/so101-charger-vla
+python3 -m venv ".venv-$model"
+py=".venv-$model/bin/python"
+"$py" -m pip install torch==2.7.1 torchvision==0.22.1 --index-url https://download.pytorch.org/whl/cu126
+"$py" -m pip install -r "requirements-$model.txt"
+```
+
+[共用依赖](requirements.txt)固定了 LeRobot 0.4.3。另有两份模型依赖。
+
+| 环境 | 用到的版本 | 原因 |
+| --- | --- | --- |
+| [SmolVLA](requirements-smolvla.txt) | Transformers 4.57.1、tokenizers 0.22.0 | 加载 SmolVLM 的图像和语言处理器 |
+| [π0.5](requirements-pi05.txt) | Transformers 4.53.3 上的 [LeRobot 专用提交](https://github.com/huggingface/transformers/commit/dcddb970176382c0fcf4521b0c0e6fc15894dfe0)、tokenizers 0.21.4、sentencepiece 0.2.1 | 包含 π0.5 需要的 Gemma、PaliGemma 和 SigLIP 修改。单独安装普通版 4.53.3 会缺少这些修改 |
+
+正式训练用 Linux、Python 3.10.18、PyTorch 2.7.1+cu126、torchvision 0.22.1 和两套独立的 Transformers 依赖目录。服务器上的 SmolVLA 进程使用 huggingface-hub 0.36.0。为满足 LeRobot 的版本约束，独立安装说明将其固定在 0.35.3。π0.5 使用 0.34.4。Windows 回放环境使用 Python 3.11 和 PyTorch 2.7.1+cu128。
+
+## 2. 准备视频和基础模型
+
+从这节起在 `experiments/so101-charger-vla/` 执行。两个模型使用和 [Diffusion Policy](../so101-charger-diffusion/README.md) 相同的双相机视频缓存。已有 `rgb.npy` 时直接把 `$cache` 设成它所在的目录，跳过解码。
+
+```powershell
+$cache = 'runs/cache'
+if (!(Test-Path "$cache/rgb.npy")) { & $py ../so101-charger-diffusion/scripts/prepare.py $cache }
+& $py prepare_base.py $model
+& $py prepare_base.py $model --check
+```
+
+[视频解码](../so101-charger-diffusion/scripts/prepare.py)会把两路画面按轨迹帧编号对齐，生成约 8.23 GB 的 `uint8` 缓存。`[2, 27919, 192, 256, 3]` 分别是相机数、帧数、高、宽和 RGB 通道数。若读不到视频，请检查 Git LFS 拉取结果。
+
+[基础模型准备脚本](prepare_base.py)固定仓库版本并校验 SHA-256。SmolVLA 的策略权重约 0.91 GB，π0.5 约 14.47 GB。脚本会一并准备对应的配置和分词器。`--check` 只检查已有文件。已从其他机器复制文件时，可以用 `--base` 指定另一份 `base/`，后面的训练和回放命令也要传相同路径。校验失败时先核对版本，脚本会保留原文件。
+
+## 3. 微调动作专家
+
+```powershell
+$run = "runs/$model-01"
+& $py -u train.py $model --cache $cache --out $run --steps 1500 --batch 16 --eval-every 500 --seed 42
+```
+
+[train.py](train.py)从预训练权重开始，冻结视觉语言主干，更新动作专家及相关投影层。第 0 步测微调前的基线，随后每 500 步验证一次。只保留微调后前 8 步归一化 MAE 最小的参数。每次启动请选择新目录，已有目录会触发 `FileExistsError`。若只想检查环境，可以指定 `--out runs/test-smolvla --steps 6 --batch 2 --eval-every 6 --cpu-cache`，此时仍会运行完整验证。
+
+| 文件 | 用途 |
+| --- | --- |
+| `best.safetensors` | 本次允许更新的参数，需要叠加到同版本基础模型 |
+| `normalization.json` | 仅用训练轨迹计算的均值、标准差、1% 和 99% 分位数 |
+| `summary.json` | 基础模型校验值、超参数、各次验证结果、最佳步数和完成标记 |
+
+三个文件要配套保留。这里没有保存优化器状态，无法从最佳权重精确续训。显存紧张时可加 `--cpu-cache`，再尝试较小的 `--batch`。这会改变吞吐量和每次更新使用的样本数。
+
+## 4. 回放同一帧，追踪动作
+
+```powershell
+& $py infer.py --run $run --cache $cache --episode 14 --frame 350 --seed 42 --trace `
+  --compare-text 'Pick up the white charger and place it on the red mat' `
+  --output "$run/replay.json"
+```
+
+[infer.py](infer.py)用 `summary.json` 选择模型，然后加载本地专家参数。轨迹和帧都从 0 开始编号。若只看单帧回放，可尝试 `--device cpu`。重跑时请更换输出文件名，或省略 `--output` 只看终端。
+
+- `actions` 保存 50 行预测，每行 6 个目标。第 1 行对应第 350 帧，第 8 行对应第 357 帧。`demo_first_8` 是计算完成后拿来对照的示范，轨迹末尾只保留有效行。
+- `--trace` 记录 `flow.gripper`。第一个数字是初始噪声换算到夹爪刻度的值，随后是模型对同一格的 10 轮更新。最后一个数等于 `actions[0][5]`。中间数值只用于理解算法。
+- `--compare-text` 固定图像、关节位置和初始随机数，改用另一条指令再算一遍。`alternate.normalized_change_8` 衡量两份预测相差多少。这批数据只录了蓝垫示范，无法由这个差值判断放到红垫是否正确。
+
+## 5. 加载最佳参数后重算完整验证集
+
+```powershell
+& $py infer.py --run $run --cache $cache --validate --output "$run/validation.json"
+```
+
+看 `validation.normalized_action_mae_8`，与 `summary.json` 中 `best_step` 对应的分数比较。单个窗口的误差在最外层 `normalized_action_mae_8`。完整验证按原始批量和种子生成整批初始噪声，单帧回放使用独立的噪声。两者不必相同。GPU、算子和精度不同也可能带来细微数值差异。
+
+Linux 下完成第 2 至 5 节的示例命令如下。只做回放时保留最后一行即可，`run` 要指向已有的训练目录。
+
+```bash
+run="runs/$model-01"
+test -f runs/cache/rgb.npy || "$py" ../so101-charger-diffusion/scripts/prepare.py runs/cache
+"$py" prepare_base.py "$model"
+"$py" -u train.py "$model" --out "$run"
+"$py" infer.py --run "$run" --episode 14 --frame 350 --trace --validate --output "$run/replay.json"
+```

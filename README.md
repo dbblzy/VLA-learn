@@ -8,7 +8,7 @@
 
 [从 ACT 到 π0.7，跟着 SO‑101 学 VLA](ROADMAP.md) · 四个阶段的路线图、动手练习和论文入口
 
-从「第 17 步的夹爪位置怎么算出来」开始，逐步研究「换一句指令，机械臂会把充电头放到另一块垫子上吗」。ACT 和 Diffusion Policy 已用同一批示范完成离线验证，可以从两种生成动作的方法看起。
+从「第 17 步的夹爪位置怎么算出来」开始，逐步研究「换一句指令，机械臂会把充电头放到另一块垫子上吗」。用同一批示范，先训练 ACT 和 Diffusion Policy，再微调 SmolVLA 和 π0.5。[对照表](experiments/so101-charger-vla/results.md)统一比较四种模型前 8 步的动作误差。
 
 ## 实验索引
 
@@ -16,6 +16,10 @@
 | --- | --- | --- |
 | [SO‑101 抓放充电头](experiments/so101-charger-act/README.md) | ACT | 数据和代码已公开，完成离线验证，待测真机成功率 |
 | [SO‑101 抓放充电头](experiments/so101-charger-diffusion/README.md) | Diffusion Policy | [夹爪去噪入门](experiments/so101-charger-diffusion/learning-notes.md) · [和 ACT 的结构对比](experiments/so101-charger-diffusion/model-details.md) · [50,000 步验证结果](experiments/so101-charger-diffusion/results.md) |
+| [SO‑101 抓放充电头](experiments/so101-charger-smolvla/README.md) | SmolVLA | 追踪第一行的夹爪目标，固定相机和噪声，把指令里的蓝垫换成红垫 |
+| [SO‑101 抓放充电头](experiments/so101-charger-pi05/README.md) | π0.5 | 看懂 6 个关节位置如何进入文本，比较微调前后的动作预测 |
+
+SmolVLA 和 π0.5 使用[共用的训练和推理指南](experiments/so101-charger-vla/README.md)，各有独立的依赖文件和实验记录。后续实验只提交代码和配套说明，基础模型、微调权重与运行目录留在本地。
 
 Diffusion Policy 实验公开了[训练代码](experiments/so101-charger-diffusion/scripts/long_run.py)、[离线推理代码](experiments/so101-charger-diffusion/scripts/infer.py)、配置和验证记录。权重保存在本地。可以用仓库里的双相机示范从头训练，也可以给推理脚本指定已有的权重目录。
 

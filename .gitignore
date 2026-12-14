@@ -1,0 +1,27 @@
+# Trained weights, pretrained models, optimizer states and local experiment outputs.
+*.safetensors
+*.safetensors.*
+*.pt
+*.pth
+*.ckpt
+*.bin
+*.onnx
+*.gguf
+*.h5
+*.tflite
+*.engine
+*.partial
+*.tmp
+base/
+runs/
+weights/
+outputs/
+wandb/
+cache/
+.cache/
+__pycache__/
+*.py[cod]
+.venv*/
+.ruff_cache/
+.pytest_cache/
+.env

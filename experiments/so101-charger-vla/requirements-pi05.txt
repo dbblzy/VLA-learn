@@ -1,0 +1,6 @@
+-r requirements.txt
+huggingface-hub==0.34.4
+# LeRobot openpi changes on top of 4.53.3, including transformers.models.siglip.check.
+transformers @ https://github.com/huggingface/transformers/archive/dcddb970176382c0fcf4521b0c0e6fc15894dfe0.zip
+tokenizers==0.21.4
+sentencepiece==0.2.1
