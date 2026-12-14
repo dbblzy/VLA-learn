@@ -1,0 +1,4 @@
+lerobot==0.4.3
+av==15.1.0
+datasets==4.1.1
+accelerate==1.16.0

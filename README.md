@@ -6,7 +6,7 @@
 
 | 实验 | 模型 | 进展 |
 | --- | --- | --- |
-| [SO‑101 抓放充电头](experiments/so101-charger-act/README.md) | ACT | 已训练并完成离线验证，待测真机成功率 |
+| [SO‑101 抓放充电头](experiments/so101-charger-act/README.md) | ACT | 数据和代码已公开，完成离线验证，待测真机成功率 |
 
 ## 如何补充记录
 
