@@ -2,7 +2,7 @@
 
 这里记录我做过的机器人学习实验、跑出来的结果，以及每次弄懂的问题。从 SO‑101 的模仿学习开始，后续继续记录其他模型和任务。
 
-[从 14 个入门问题开始](FAQ.md) · [Diffusion Policy 训练与推理指南](experiments/so101-charger-diffusion/README.md)
+[从 15 个入门问题开始](FAQ.md) · [Diffusion Policy 训练与推理指南](experiments/so101-charger-diffusion/README.md)
 
 ## 学习路线
 
