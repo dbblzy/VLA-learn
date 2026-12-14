@@ -1,0 +1,8 @@
+__pycache__/
+*.py[cod]
+*.npy
+*.safetensors
+*.pt
+runs/
+.venv/
+!checkpoints/050000/model.safetensors

@@ -2,17 +2,20 @@
 
 这里记录我做过的机器人学习实验、跑出来的结果，以及每次弄懂的问题。从 SO‑101 的模仿学习开始，后续继续记录其他模型和任务。
 
+[从 13 个入门问题开始](FAQ.md) · [下载 Diffusion Policy 权重和运行代码](experiments/so101-charger-diffusion/README.md)
+
 ## 学习路线
 
 [从 ACT 到 π0.7，跟着 SO‑101 学 VLA](ROADMAP.md) · 四个阶段的路线图、动手练习和论文入口
 
-从「第 17 步的夹爪位置怎么算出来」开始，逐步研究「换一句指令，机械臂会把充电头放到另一块垫子上吗」。ACT 已完成离线验证，下一项实验是用同一批示范对比 Diffusion Policy。
+从「第 17 步的夹爪位置怎么算出来」开始，逐步研究「换一句指令，机械臂会把充电头放到另一块垫子上吗」。ACT 和 Diffusion Policy 已用同一批示范完成离线验证，可以从两种生成动作的方法看起。
 
 ## 实验索引
 
 | 实验 | 模型 | 进展 |
 | --- | --- | --- |
 | [SO‑101 抓放充电头](experiments/so101-charger-act/README.md) | ACT | 数据和代码已公开，完成离线验证，待测真机成功率 |
+| [SO‑101 抓放充电头](experiments/so101-charger-diffusion/README.md) | Diffusion Policy | [夹爪去噪入门](experiments/so101-charger-diffusion/learning-notes.md) · [和 ACT 的结构对比](experiments/so101-charger-diffusion/model-details.md) · [50,000 步验证结果](experiments/so101-charger-diffusion/results.md) |
 
 ## 如何补充记录
 

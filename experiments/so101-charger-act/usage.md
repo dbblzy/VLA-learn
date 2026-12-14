@@ -4,7 +4,7 @@
 
 ## 1. 下载实验文件
 
-安装 Git LFS 后运行以下命令。已经克隆仓库时，从仓库根目录执行 `git pull` 和 `git lfs pull`，然后进入实验目录。相机视频和权重通过 Git LFS 下载，合计约 385 MiB。
+安装 Git LFS 后运行以下命令。已经克隆仓库时，从仓库根目录执行 `git pull` 和 `git lfs pull`，然后进入实验目录。ACT 的相机视频和权重通过 Git LFS 下载，合计约 385 MiB。完整克隆还会下载 Diffusion Policy 的约 1.07 GB 权重。
 
 ```powershell
 git lfs install

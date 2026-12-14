@@ -1,0 +1,3 @@
+-r ../so101-charger-act/requirements.txt
+diffusers==0.35.2
+opencv-python-headless==4.11.0.86

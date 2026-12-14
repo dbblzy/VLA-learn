@@ -1,0 +1,116 @@
+{
+  "validation_episodes": [
+    4,
+    9,
+    14,
+    19,
+    24,
+    29,
+    34,
+    39,
+    44,
+    49
+  ],
+  "start_frames": 1155,
+  "seed": 42,
+  "device": "NVIDIA GeForce RTX 3090",
+  "precision": "bf16 autocast",
+  "results": [
+    {
+      "name": "ACT-5000",
+      "latency": {
+        "shape": [
+          1,
+          50,
+          6
+        ],
+        "runs": 15,
+        "median_ms": 25.051299948245287,
+        "p90_ms": 26.76833989098668
+      },
+      "latency_256x192": {
+        "shape": [
+          1,
+          50,
+          6
+        ],
+        "runs": 15,
+        "median_ms": 14.276700094342232,
+        "p90_ms": 24.341739993542433
+      },
+      "validation_seconds": 3.877674499992281,
+      "normalized_action_mae_1": 0.12875338446034432,
+      "valid_values_1": 6930,
+      "normalized_action_mae_8": 0.13714912743294966,
+      "valid_values_8": 55074,
+      "normalized_action_mae_30": 0.16530986656477645,
+      "valid_values_30": 202536
+    },
+    {
+      "name": "ACT-35000",
+      "latency": {
+        "shape": [
+          1,
+          50,
+          6
+        ],
+        "runs": 15,
+        "median_ms": 13.67380004376173,
+        "p90_ms": 18.66925982758403
+      },
+      "latency_256x192": {
+        "shape": [
+          1,
+          50,
+          6
+        ],
+        "runs": 15,
+        "median_ms": 10.954800061881542,
+        "p90_ms": 22.506359964609146
+      },
+      "validation_seconds": 3.7040532999671996,
+      "normalized_action_mae_1": 0.07686060095450493,
+      "valid_values_1": 6930,
+      "normalized_action_mae_8": 0.09190622289510583,
+      "valid_values_8": 55074,
+      "normalized_action_mae_30": 0.13560759113518528,
+      "valid_values_30": 202536
+    },
+    {
+      "name": "DP-5000-DDIM10",
+      "latency": {
+        "shape": [
+          1,
+          8,
+          6
+        ],
+        "runs": 15,
+        "median_ms": 92.84589998424053,
+        "p90_ms": 117.83365998417139
+      },
+      "validation_seconds": 3.9153876998461783,
+      "normalized_action_mae_1": 0.10569191843359953,
+      "valid_values_1": 6930,
+      "normalized_action_mae_8": 0.13254025587655813,
+      "valid_values_8": 55074
+    },
+    {
+      "name": "DP-5000-DDPM100",
+      "latency": {
+        "shape": [
+          1,
+          8,
+          6
+        ],
+        "runs": 15,
+        "median_ms": 708.9255996979773,
+        "p90_ms": 823.9501800388098
+      },
+      "validation_seconds": 25.945537800434977,
+      "normalized_action_mae_1": 0.08876493664325348,
+      "valid_values_1": 6930,
+      "normalized_action_mae_8": 0.11415834424881582,
+      "valid_values_8": 55074
+    }
+  ]
+}

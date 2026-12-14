@@ -1,0 +1,47 @@
+{
+  "steps": 220,
+  "target_steps": 220,
+  "gpu": "NVIDIA GeForce RTX 3090",
+  "seed": 42,
+  "batch_size": 8,
+  "precision": "bf16 autocast",
+  "input_hw": [
+    192,
+    256
+  ],
+  "validation_episodes": [
+    4,
+    9,
+    14,
+    19,
+    24,
+    29,
+    34,
+    39,
+    44,
+    49
+  ],
+  "samples_in_train_pool": 21888,
+  "peak_allocated_bytes": 9436885504,
+  "parameters": 51571590,
+  "timings": [
+    {
+      "start": 1,
+      "end": 20,
+      "seconds": 1.9174712002277374,
+      "loss": 0.2569473683834076
+    },
+    {
+      "start": 21,
+      "end": 120,
+      "seconds": 5.2214542999863625,
+      "loss": 0.20016871392726898
+    },
+    {
+      "start": 121,
+      "end": 220,
+      "seconds": 5.429586000274867,
+      "loss": 0.19106586277484894
+    }
+  ]
+}

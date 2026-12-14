@@ -1,0 +1,436 @@
+{
+  "config": {
+    "steps": 50000,
+    "seed": 42,
+    "batch_size": 8,
+    "validation_episodes": [
+      4,
+      9,
+      14,
+      19,
+      24,
+      29,
+      34,
+      39,
+      44,
+      49
+    ]
+  },
+  "best_steps": {
+    "DDIM10": 50000,
+    "DDPM100": 50000
+  },
+  "results": [
+    {
+      "step": 5000,
+      "start_frames": 1155,
+      "DDIM10": {
+        "name": "DP-5000-DDIM10",
+        "latency": {
+          "shape": [
+            1,
+            8,
+            6
+          ],
+          "runs": 15,
+          "median_ms": 72.82418292015791,
+          "p90_ms": 73.55127157643437
+        },
+        "validation_seconds": 2.0410276318434626,
+        "normalized_action_mae_1": 0.1827890276013837,
+        "valid_values_1": 6930,
+        "normalized_action_mae_8": 0.2155079915203878,
+        "valid_values_8": 55074
+      },
+      "DDPM100": {
+        "name": "DP-5000-DDPM100",
+        "latency": {
+          "shape": [
+            1,
+            8,
+            6
+          ],
+          "runs": 15,
+          "median_ms": 719.3447339814156,
+          "p90_ms": 744.5428453851491
+        },
+        "validation_seconds": 14.77765501709655,
+        "normalized_action_mae_1": 0.13076987431020426,
+        "valid_values_1": 6930,
+        "normalized_action_mae_8": 0.1560314352203371,
+        "valid_values_8": 55074
+      },
+      "wall_seconds": 31.585866141831502
+    },
+    {
+      "step": 10000,
+      "start_frames": 1155,
+      "DDIM10": {
+        "name": "DP-10000-DDIM10",
+        "latency": {
+          "shape": [
+            1,
+            8,
+            6
+          ],
+          "runs": 15,
+          "median_ms": 73.81386286579072,
+          "p90_ms": 75.3053629770875
+        },
+        "validation_seconds": 1.9557349379174411,
+        "normalized_action_mae_1": 0.12884232683314217,
+        "valid_values_1": 6930,
+        "normalized_action_mae_8": 0.15377006322680944,
+        "valid_values_8": 55074
+      },
+      "DDPM100": {
+        "name": "DP-10000-DDPM100",
+        "latency": {
+          "shape": [
+            1,
+            8,
+            6
+          ],
+          "runs": 15,
+          "median_ms": 726.769665023312,
+          "p90_ms": 745.3938282094896
+        },
+        "validation_seconds": 14.809883922804147,
+        "normalized_action_mae_1": 0.10386719777051247,
+        "valid_values_1": 6930,
+        "normalized_action_mae_8": 0.12468943721317155,
+        "valid_values_8": 55074
+      },
+      "wall_seconds": 31.28486078302376
+    },
+    {
+      "step": 15000,
+      "start_frames": 1155,
+      "DDIM10": {
+        "name": "DP-15000-DDIM10",
+        "latency": {
+          "shape": [
+            1,
+            8,
+            6
+          ],
+          "runs": 15,
+          "median_ms": 73.81718303076923,
+          "p90_ms": 77.29737092740834
+        },
+        "validation_seconds": 1.9603921449743211,
+        "normalized_action_mae_1": 0.11451605458483154,
+        "valid_values_1": 6930,
+        "normalized_action_mae_8": 0.14624778848727646,
+        "valid_values_8": 55074
+      },
+      "DDPM100": {
+        "name": "DP-15000-DDPM100",
+        "latency": {
+          "shape": [
+            1,
+            8,
+            6
+          ],
+          "runs": 15,
+          "median_ms": 725.0886028632522,
+          "p90_ms": 738.3012271020561
+        },
+        "validation_seconds": 14.812093551969156,
+        "normalized_action_mae_1": 0.09362680806252907,
+        "valid_values_1": 6930,
+        "normalized_action_mae_8": 0.11904048015642603,
+        "valid_values_8": 55074
+      },
+      "wall_seconds": 31.27640744787641
+    },
+    {
+      "step": 20000,
+      "start_frames": 1155,
+      "DDIM10": {
+        "name": "DP-20000-DDIM10",
+        "latency": {
+          "shape": [
+            1,
+            8,
+            6
+          ],
+          "runs": 15,
+          "median_ms": 72.74241489358246,
+          "p90_ms": 88.21385959163308
+        },
+        "validation_seconds": 1.9526095129549503,
+        "normalized_action_mae_1": 0.10019870241431984,
+        "valid_values_1": 6930,
+        "normalized_action_mae_8": 0.12594742487363886,
+        "valid_values_8": 55074
+      },
+      "DDPM100": {
+        "name": "DP-20000-DDPM100",
+        "latency": {
+          "shape": [
+            1,
+            8,
+            6
+          ],
+          "runs": 15,
+          "median_ms": 731.9459179416299,
+          "p90_ms": 751.9133073743433
+        },
+        "validation_seconds": 14.853193274931982,
+        "normalized_action_mae_1": 0.08418460016086439,
+        "valid_values_1": 6930,
+        "normalized_action_mae_8": 0.10841219281192488,
+        "valid_values_8": 55074
+      },
+      "wall_seconds": 31.468521449016407
+    },
+    {
+      "step": 25000,
+      "start_frames": 1155,
+      "DDIM10": {
+        "name": "DP-25000-DDIM10",
+        "latency": {
+          "shape": [
+            1,
+            8,
+            6
+          ],
+          "runs": 15,
+          "median_ms": 72.87290808744729,
+          "p90_ms": 73.27419007197022
+        },
+        "validation_seconds": 1.9578727330081165,
+        "normalized_action_mae_1": 0.0882330449662893,
+        "valid_values_1": 6930,
+        "normalized_action_mae_8": 0.11241535174529041,
+        "valid_values_8": 55074
+      },
+      "DDPM100": {
+        "name": "DP-25000-DDPM100",
+        "latency": {
+          "shape": [
+            1,
+            8,
+            6
+          ],
+          "runs": 15,
+          "median_ms": 738.6811580508947,
+          "p90_ms": 765.6843224074692
+        },
+        "validation_seconds": 14.8408633118961,
+        "normalized_action_mae_1": 0.07496909647844033,
+        "valid_values_1": 6930,
+        "normalized_action_mae_8": 0.09839037113571995,
+        "valid_values_8": 55074
+      },
+      "wall_seconds": 31.47664128919132
+    },
+    {
+      "step": 30000,
+      "start_frames": 1155,
+      "DDIM10": {
+        "name": "DP-30000-DDIM10",
+        "latency": {
+          "shape": [
+            1,
+            8,
+            6
+          ],
+          "runs": 15,
+          "median_ms": 74.47287486866117,
+          "p90_ms": 75.2191599458456
+        },
+        "validation_seconds": 1.9528568079695106,
+        "normalized_action_mae_1": 0.07430913991141597,
+        "valid_values_1": 6930,
+        "normalized_action_mae_8": 0.09888111965223947,
+        "valid_values_8": 55074
+      },
+      "DDPM100": {
+        "name": "DP-30000-DDPM100",
+        "latency": {
+          "shape": [
+            1,
+            8,
+            6
+          ],
+          "runs": 15,
+          "median_ms": 736.322603886947,
+          "p90_ms": 742.400058126077
+        },
+        "validation_seconds": 14.801201911875978,
+        "normalized_action_mae_1": 0.07050015886252393,
+        "valid_values_1": 6930,
+        "normalized_action_mae_8": 0.0933603935724885,
+        "valid_values_8": 55074
+      },
+      "wall_seconds": 31.425256161019206
+    },
+    {
+      "step": 35000,
+      "start_frames": 1155,
+      "DDIM10": {
+        "name": "DP-35000-DDIM10",
+        "latency": {
+          "shape": [
+            1,
+            8,
+            6
+          ],
+          "runs": 15,
+          "median_ms": 73.14829691313207,
+          "p90_ms": 80.87604097090662
+        },
+        "validation_seconds": 1.9458581749349833,
+        "normalized_action_mae_1": 0.06323377224354645,
+        "valid_values_1": 6930,
+        "normalized_action_mae_8": 0.08662117244891701,
+        "valid_values_8": 55074
+      },
+      "DDPM100": {
+        "name": "DP-35000-DDPM100",
+        "latency": {
+          "shape": [
+            1,
+            8,
+            6
+          ],
+          "runs": 15,
+          "median_ms": 728.0976369511336,
+          "p90_ms": 741.3389291614294
+        },
+        "validation_seconds": 14.752209907164797,
+        "normalized_action_mae_1": 0.06175598835311884,
+        "valid_values_1": 6930,
+        "normalized_action_mae_8": 0.0838723000977567,
+        "valid_values_8": 55074
+      },
+      "wall_seconds": 31.281777057098225
+    },
+    {
+      "step": 40000,
+      "start_frames": 1155,
+      "DDIM10": {
+        "name": "DP-40000-DDIM10",
+        "latency": {
+          "shape": [
+            1,
+            8,
+            6
+          ],
+          "runs": 15,
+          "median_ms": 72.0974039286375,
+          "p90_ms": 72.83253474161029
+        },
+        "validation_seconds": 1.948932217201218,
+        "normalized_action_mae_1": 0.06059218113650642,
+        "valid_values_1": 6930,
+        "normalized_action_mae_8": 0.08308459992064979,
+        "valid_values_8": 55074
+      },
+      "DDPM100": {
+        "name": "DP-40000-DDPM100",
+        "latency": {
+          "shape": [
+            1,
+            8,
+            6
+          ],
+          "runs": 15,
+          "median_ms": 715.7855320256203,
+          "p90_ms": 726.6985124442726
+        },
+        "validation_seconds": 14.737964135129005,
+        "normalized_action_mae_1": 0.059672764296513074,
+        "valid_values_1": 6930,
+        "normalized_action_mae_8": 0.08229930176618028,
+        "valid_values_8": 55074
+      },
+      "wall_seconds": 30.988145717186853
+    },
+    {
+      "step": 45000,
+      "start_frames": 1155,
+      "DDIM10": {
+        "name": "DP-45000-DDIM10",
+        "latency": {
+          "shape": [
+            1,
+            8,
+            6
+          ],
+          "runs": 15,
+          "median_ms": 76.94848906248808,
+          "p90_ms": 80.04703032784164
+        },
+        "validation_seconds": 1.9469790819566697,
+        "normalized_action_mae_1": 0.057891500009691496,
+        "valid_values_1": 6930,
+        "normalized_action_mae_8": 0.07871646275389231,
+        "valid_values_8": 55074
+      },
+      "DDPM100": {
+        "name": "DP-45000-DDPM100",
+        "latency": {
+          "shape": [
+            1,
+            8,
+            6
+          ],
+          "runs": 15,
+          "median_ms": 732.1319549810141,
+          "p90_ms": 739.1022538766265
+        },
+        "validation_seconds": 14.839411843800917,
+        "normalized_action_mae_1": 0.05716371696622448,
+        "valid_values_1": 6930,
+        "normalized_action_mae_8": 0.07872391215947955,
+        "valid_values_8": 55074
+      },
+      "wall_seconds": 31.284242402063683
+    },
+    {
+      "step": 50000,
+      "start_frames": 1155,
+      "DDIM10": {
+        "name": "DP-50000-DDIM10",
+        "latency": {
+          "shape": [
+            1,
+            8,
+            6
+          ],
+          "runs": 15,
+          "median_ms": 75.13402891345322,
+          "p90_ms": 79.57026297226548
+        },
+        "validation_seconds": 1.950897612143308,
+        "normalized_action_mae_1": 0.05655795618781516,
+        "valid_values_1": 6930,
+        "normalized_action_mae_8": 0.077657598198795,
+        "valid_values_8": 55074
+      },
+      "DDPM100": {
+        "name": "DP-50000-DDPM100",
+        "latency": {
+          "shape": [
+            1,
+            8,
+            6
+          ],
+          "runs": 15,
+          "median_ms": 743.4509890154004,
+          "p90_ms": 760.6090442277491
+        },
+        "validation_seconds": 14.82605281798169,
+        "normalized_action_mae_1": 0.05615205903514725,
+        "valid_values_1": 6930,
+        "normalized_action_mae_8": 0.0776629569915491,
+        "valid_values_8": 55074
+      },
+      "wall_seconds": 31.74463990610093
+    }
+  ],
+  "complete": true
+}

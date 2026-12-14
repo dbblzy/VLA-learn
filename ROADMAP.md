@@ -15,7 +15,7 @@ flowchart TD
     A --> B --> C --> D
 ```
 
-**当前进度**　ACT 已完成训练和离线验证，真机成功率待测。下一项实验是 Diffusion Policy。后面的模型先按论文和代码学习，动手实验另记结果。
+**当前进度**　ACT 和 Diffusion Policy 已完成训练和同一窗口的离线验证，真机成功率待测。[学习问答](FAQ.md)汇总了前两次实验遇到的问题。后面的模型先按论文和代码学习，动手实验另记结果。
 
 ## 第一阶段　模仿学习
 
@@ -43,11 +43,12 @@ ACT 一次并行预测动作表。Diffusion Policy 的训练练习是给示范�
 | 生成整段动作 | `horizon = 16` | `[1, 16, 6]` 的 16 行对应 `t−1` 到 `t+14` |
 | 选出执行部分 | `n_action_steps = 8` | 第 1 行对应上一时刻，从第 2 行取到第 9 行，得到 `[1, 8, 6]`，对应 `t` 到 `t+7` |
 
-**下一次实验先做三件事**
+**已经做过的练习**
 
-- [ ] 把正面 `640 × 360`、腕部 `640 × 480` 两路图像处理到相同尺寸，检查裁剪后能否看到夹爪、充电头和垫子。保留原始视频。
-- [ ] 选一条验证轨迹，画出同一列夹爪动作在初始噪声、去噪中途和最终输出时的数值变化。解释为什么去噪轮数与执行步数可以不同。
-- [ ] 给两个模型增加相同的 8 步评估窗口。用下文的对照规则重算 ACT 和 Diffusion Policy 的误差，再比较推理延迟。
+- [x] 把正面和腕部的画面处理到 256 × 192，保留完整视野。见[数据准备和训练代码](experiments/so101-charger-diffusion/README.md)。
+- [x] 用第 14 号验证轨迹第 350 帧，跟踪初始噪声、去噪中途和最终输出时的夹爪目标。[入门例子](experiments/so101-charger-diffusion/learning-notes.md) · [回放数值和模型结构](experiments/so101-charger-diffusion/model-details.md)
+- [x] 正式训练 50,000 步，统一比较两个模型前 8 个动作。见[验证记录](experiments/so101-charger-diffusion/results.md)和[选中的模型](experiments/so101-charger-diffusion/checkpoints/050000)。
+- [ ] 统计合拢、抬升和放下各阶段的误差，检查整体平均值容易掩盖的失败片段。
 
 延伸阅读　[Diffusion Policy 项目与演示](https://diffusion-policy.cs.columbia.edu/) · [默认配置](https://github.com/huggingface/lerobot/blob/v0.4.3/src/lerobot/policies/diffusion/configuration_diffusion.py) · [动作切片代码](https://github.com/huggingface/lerobot/blob/v0.4.3/src/lerobot/policies/diffusion/modeling_diffusion.py#L294-L301)
 

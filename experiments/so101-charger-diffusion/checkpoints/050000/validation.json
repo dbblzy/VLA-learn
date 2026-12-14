@@ -1,0 +1,41 @@
+{
+  "step": 50000,
+  "start_frames": 1155,
+  "DDIM10": {
+    "name": "DP-50000-DDIM10",
+    "latency": {
+      "shape": [
+        1,
+        8,
+        6
+      ],
+      "runs": 15,
+      "median_ms": 75.13402891345322,
+      "p90_ms": 79.57026297226548
+    },
+    "validation_seconds": 1.950897612143308,
+    "normalized_action_mae_1": 0.05655795618781516,
+    "valid_values_1": 6930,
+    "normalized_action_mae_8": 0.077657598198795,
+    "valid_values_8": 55074
+  },
+  "DDPM100": {
+    "name": "DP-50000-DDPM100",
+    "latency": {
+      "shape": [
+        1,
+        8,
+        6
+      ],
+      "runs": 15,
+      "median_ms": 743.4509890154004,
+      "p90_ms": 760.6090442277491
+    },
+    "validation_seconds": 14.82605281798169,
+    "normalized_action_mae_1": 0.05615205903514725,
+    "valid_values_1": 6930,
+    "normalized_action_mae_8": 0.0776629569915491,
+    "valid_values_8": 55074
+  },
+  "wall_seconds": 31.74463990610093
+}
