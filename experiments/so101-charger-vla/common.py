@@ -2,6 +2,7 @@
 
 import hashlib
 import json
+import sys
 
 import numpy as np
 import pyarrow.parquet as pq
@@ -46,8 +47,21 @@ def build(name, base, device="cuda"):
     if name == "smolvla":
         cfg.vlm_model_name = str((base / "smolvlm").resolve())
         cfg.load_vlm_weights = False  # All backbone tensors are already present in smolvla_base.
+    # On Windows a private mapping of the 14.47 GB archive also reserves commit space.
+    # Build parameter placeholders so we do not need two host copies at the same time.
+    lazy = name == "pi05" and sys.platform == "win32"
     with no_init_weights():
-        policy = Policy(cfg)
+        if lazy:
+            from accelerate import init_empty_weights
+
+            # LeRobot ends construction with model.to(config.device). Leave meta tensors
+            # in place until load_state_dict assigns the real tensors. Keep buffers real.
+            cfg.device = None
+            with init_empty_weights(include_buffers=False):
+                policy = Policy(cfg)
+            cfg.device = "cpu"
+        else:
+            policy = Policy(cfg)
     raw = load_file(str(weights))
     if name == "pi05":
         raw = {"model." + k: v for k, v in raw.items()}
@@ -58,7 +72,10 @@ def build(name, base, device="cuda"):
             "model.paligemma_with_expert.paligemma.lm_head.weight"
         ]
         policy.model.paligemma_with_expert.gemma_expert.lm_head.requires_grad_(False)
-    policy.load_state_dict(raw, strict=True)
+    policy.load_state_dict(raw, strict=True, assign=lazy)
+    if lazy:
+        # assign=True replaces parameter objects, including the tied embedding.
+        vlm.model.language_model.embed_tokens.weight = vlm.lm_head.weight
     del raw
     return policy.to(device)
 
@@ -159,15 +176,19 @@ class Dataset:
                     scale.to(device),
                     st["std"].to(device),
                 )
-        rgb = np.load(cache / "rgb.npy", mmap_mode="c")
+        # CPU replay reads only the requested rows. A read-only memory map avoids
+        # reserving Windows commit space for a writable copy of the entire video.
+        rgb = np.load(cache / "rgb.npy", mmap_mode="c" if gpu_cache else "r")
         assert rgb.dtype == np.uint8 and rgb.shape == (2, len(ep), 192, 256, 3)
-        self.rgb = torch.from_numpy(rgb)
-        if gpu_cache:
-            self.rgb = self.rgb.to(device)
+        self.rgb = torch.from_numpy(rgb).to(device) if gpu_cache else rgb
         self.offsets = torch.arange(50, device=device)
 
     def batch(self, rows):
-        images = self.rgb[:, rows.to(self.rgb.device)].to(rows.device).float().div_(255).movedim(-1, -3)
+        if isinstance(self.rgb, np.ndarray):
+            images = torch.from_numpy(self.rgb[:, rows.cpu().numpy()]).to(rows.device)
+        else:
+            images = self.rgb[:, rows]
+        images = images.float().div_(255).movedim(-1, -3)
         return {
             OBS_STATE: self.state[rows],
             OBS_LANGUAGE_TOKENS: self.ids[rows],

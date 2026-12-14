@@ -43,6 +43,8 @@ py=".venv-$model/bin/python"
 
 正式训练用 Linux、Python 3.10.18、PyTorch 2.7.1+cu126、torchvision 0.22.1 和两套独立的 Transformers 依赖目录。服务器上的 SmolVLA 进程使用 huggingface-hub 0.36.0。为满足 LeRobot 的版本约束，独立安装说明将其固定在 0.35.3。π0.5 使用 0.34.4。Windows 回放环境使用 Python 3.11 和 PyTorch 2.7.1+cu128。
 
+在 Windows 上，π0.5 会先建立参数占位符，再直接装入基础模型的参数。单帧回放按需读取视频缓存，减少大文件映射占用的系统内存。两个模型都已在 RTX 3090 上完成单帧 CUDA 回放。完整验证和训练使用 A800，表中的训练显存不能直接当作回放需求。
+
 ## 2. 准备视频和基础模型
 
 从这节起在 `experiments/so101-charger-vla/` 执行。两个模型使用和 [Diffusion Policy](../so101-charger-diffusion/README.md) 相同的双相机视频缓存。已有 `rgb.npy` 时直接把 `$cache` 设成它所在的目录，跳过解码。
