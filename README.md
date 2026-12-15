@@ -18,6 +18,7 @@
 | [SO‑101 抓放充电头](experiments/so101-charger-diffusion/README.md) | Diffusion Policy | [夹爪去噪入门](experiments/so101-charger-diffusion/learning-notes.md) · [和 ACT 的结构对比](experiments/so101-charger-diffusion/model-details.md) · [50,000 步验证结果](experiments/so101-charger-diffusion/results.md) |
 | [SO‑101 抓放充电头](experiments/so101-charger-smolvla/README.md) | SmolVLA | 追踪第一行的夹爪目标，固定相机和噪声，把指令里的蓝垫换成红垫 |
 | [SO‑101 抓放充电头](experiments/so101-charger-pi05/README.md) | π0.5 | 看懂 6 个关节位置如何进入文本，比较微调前后的动作预测 |
+| [1,500 步够用吗？](experiments/so101-charger-vla/long-run.md) | SmolVLA、π0.5 | 从基模分别做动作专家微调和 LoRA，比较 5,000 步验证曲线、最佳检查点及训练成本 |
 
 SmolVLA 和 π0.5 使用[共用的训练和推理指南](experiments/so101-charger-vla/README.md)，各有独立的依赖文件和实验记录。后续实验只提交代码和配套说明，基础模型、微调权重与运行目录留在本地。
 
