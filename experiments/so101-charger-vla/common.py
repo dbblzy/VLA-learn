@@ -21,23 +21,50 @@ SHA = {
 }
 
 
-def verify(path, expected):
+def sha256(path):
     h = hashlib.sha256()
     with path.open("rb") as handle:
         for chunk in iter(lambda: handle.read(8 * 1024 * 1024), b""):
             h.update(chunk)
-    if h.hexdigest() != expected:
+    return h.hexdigest()
+
+
+def verify(path, expected):
+    if sha256(path) != expected:
         raise ValueError(f"Bad SHA-256 for {path}. Check base model revision and download.")
 
 
 def build(name, base, device="cuda"):
+    folder = base / name
+    verify(folder / "model.safetensors", SHA[name])
+    return _load_policy(name, folder, base, device)
+
+
+def load_merged(folder, device="cuda"):
+    """Load a complete export. The tokenizer and statistics live beside the weights."""
+    meta = json.loads((folder / "merged.json").read_text(encoding="utf-8"))
+    name = meta["model"]
+    if meta["format"] != "so101-merged-v1" or meta["base_sha256"] != SHA[name]:
+        raise ValueError("Unknown merged checkpoint format or base revision")
+    files = meta["files"]
+    if not {"model.safetensors", "config.json", "normalization.json"} <= files.keys():
+        raise ValueError("Incomplete export manifest")
+    for relative, digest in files.items():
+        path = (folder / relative).resolve()
+        if not path.is_relative_to(folder.resolve()):
+            raise ValueError("Invalid path in export manifest")
+        verify(path, digest)
+    policy = _load_policy(name, folder, folder, device)
+    stats = json.loads((folder / "normalization.json").read_text(encoding="utf-8"))
+    return policy.eval(), stats, meta
+
+
+def _load_policy(name, folder, base, device):
     if name == "smolvla":
         from lerobot.policies.smolvla.modeling_smolvla import SmolVLAPolicy as Policy
     else:
         from lerobot.policies.pi05.modeling_pi05 import PI05Policy as Policy
-    folder = base / name
     weights = folder / "model.safetensors"
-    verify(weights, SHA[name])
     cfg = PreTrainedConfig.from_pretrained(folder, local_files_only=True)
     cfg.device, cfg.push_to_hub = "cpu", False
     cfg.freeze_vision_encoder = cfg.train_expert_only = True

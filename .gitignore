@@ -25,3 +25,4 @@ __pycache__/
 .ruff_cache/
 .pytest_cache/
 .env
+/experiments/so101-charger-vla/merged/

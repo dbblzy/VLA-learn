@@ -112,3 +112,47 @@ test -f runs/cache/rgb.npy || "$py" ../so101-charger-diffusion/scripts/prepare.p
 "$py" -u train.py "$model" --out "$run"
 "$py" infer.py --run "$run" --episode 14 --frame 350 --trace --validate --output "$run/replay.json"
 ```
+
+## 6. 导出合并后的完整权重
+
+训练目录里的 `best.safetensors` 只保存更新过的参数。[merge.py](merge.py) 读取经校验的基模与最佳检查点，在新目录中写入一份完整的 `model.safetensors`。原模型和训练目录保持不变。每个模型使用自己的 Python 环境，以下示例沿用[长训练实验](long-run.md)的目录名。
+
+```powershell
+# π0.5 的动作专家，第 5,000 步
+& .\.venv-pi05\Scripts\python.exe merge.py --run runs/pi05-expert5k-01 --out merged/pi05
+
+# SmolVLA 的 Rank 16 LoRA，第 4,500 步
+& .\.venv-smolvla\Scripts\python.exe merge.py --run runs/smolvla-lora5k-01 --out merged/smolvla
+```
+
+基模不在 `base/` 时给合并命令加 `--base <目录>`。脚本默认从 CPU 合并。π0.5 用训练后的 208 个张量替换同名参数，保留原档案的嵌入权重共享关系。SmolVLA 在 37 处用 FP32 计算 `W + (alpha / rank) × B @ A`，再转回每层原有的数据类型。这里 `alpha / rank = 32 / 16 = 2`。合并改变计算顺序，使用 BF16 推理时可能产生小幅舍入差异。
+
+**迁移时复制整个 `merged/pi05/` 或 `merged/smolvla/` 目录。** 权重、双相机配置 `config.json`、归一化参数 `normalization.json`、校验清单 `merged.json` 和相应的分词器目录应放在一起。两个模型的完整权重分别约 14.47 GB 和 907 MB。推理时无需原基模目录或单独的 LoRA 文件。
+
+以下命令用[本项目的推理脚本](infer.py)离线回放第 14 条轨迹的第 350 帧。回放需要数据和视频缓存，使用 `--merged` 时不能再用 `--run` 或 `--step`。
+
+```powershell
+& .\.venv-pi05\Scripts\python.exe infer.py --merged merged/pi05 --cache $cache --trace --validate
+& .\.venv-smolvla\Scripts\python.exe infer.py --merged merged/smolvla --cache $cache --trace --validate
+```
+
+在其他 Python 脚本里只加载模型，可以直接使用 [common.py](common.py) 的 `load_merged`。该函数校验文件，返回推理模式的策略、归一化参数和清单。推理仍需按原训练流程处理双相机图像、关节状态和任务文本，并把输出换回原动作单位。
+
+```python
+from pathlib import Path
+from common import load_merged
+
+policy, stats, meta = load_merged(Path("merged/smolvla"), device="cuda")
+print(meta["model"], meta["best_step"], meta["task"])
+```
+
+### 合并后复测
+
+在同一台 RTX 3090 上先后加载两种形式的权重，用 10 条验证轨迹的 1,155 个起点、55,074 个有效分量计算前 8 步归一化 MAE。下表两列都来自本机，和此前 A800 上的训练记录分开比较。
+
+| 模型 | 原基模加微调参数 | 合并后 |
+| --- | ---: | ---: |
+| π0.5 动作专家 | 0.078575 | 0.078575 |
+| SmolVLA Rank 16 | 0.080256 | 0.080315 |
+
+π0.5 的 6 个关节误差均与合并前一致。SmolVLA 合并前后相对变化约为 +0.074%。这两份模型都能单独加载，单帧回放的动作形状为 `[1, 50, 6]`。

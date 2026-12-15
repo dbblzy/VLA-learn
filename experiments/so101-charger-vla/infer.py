@@ -7,7 +7,7 @@ from pathlib import Path
 import numpy as np
 import torch
 
-from common import SHA, Dataset, build, load_expert, predict, save_json, tokens
+from common import SHA, Dataset, build, load_expert, load_merged, predict, save_json, tokens
 from lora import restore_layout
 
 
@@ -92,9 +92,9 @@ def replay(policy, data, base, row, seed, alternate=None, trace=False):
 
 def main():
     cli = argparse.ArgumentParser(description=__doc__)
-    cli.add_argument(
-        "--run", type=Path, required=True, help="Folder containing the best expert and both JSON files"
-    )
+    source = cli.add_mutually_exclusive_group(required=True)
+    source.add_argument("--run", type=Path, help="Training directory with the expert or LoRA parameters")
+    source.add_argument("--merged", type=Path, help="Standalone directory produced by merge.py")
     cli.add_argument("--data", type=Path, default=Path("../so101-charger-act/dataset"))
     cli.add_argument("--cache", type=Path, default=Path("runs/cache"))
     cli.add_argument("--base", type=Path, default=Path("base"))
@@ -116,22 +116,29 @@ def main():
         cli.error("--validate uses the original CUDA noise and BF16 settings")
     if args.output and (args.output.exists() or args.output.suffix != ".json"):
         cli.error("Choose a new .json file for --output")
-    meta = json.loads((args.run / "summary.json").read_text(encoding="utf-8"))
-    stats = json.loads((args.run / "normalization.json").read_text(encoding="utf-8"))
-    name = meta["model"]
-    if meta["base_sha256"] != SHA[name] or "best_step" not in meta:
-        cli.error("Check base revision and wait for the first fine-tuned checkpoint")
     torch.set_num_threads(4)
     torch.manual_seed(args.seed)
-    policy = build(name, args.base, args.device)
-    restore_layout(policy, meta)
-    step = args.step if args.step is not None else meta["best_step"]
-    weights = args.run / "best.safetensors"
-    if args.step is not None:
-        weights = args.run / "checkpoints" / f"step-{step:06d}.safetensors"
-        if step <= 0 or not weights.is_file() or step not in {v["step"] for v in meta["validation"]}:
-            cli.error(f"No saved checkpoint for step {step}")
-    load_expert(policy, weights)
+    if args.merged is not None:
+        if args.step is not None:
+            cli.error("--step requires --run, a merged export contains just one checkpoint")
+        args.base = args.merged
+        policy, stats, meta = load_merged(args.merged, args.device)
+        name, step = meta["model"], meta["best_step"]
+    else:
+        meta = json.loads((args.run / "summary.json").read_text(encoding="utf-8"))
+        stats = json.loads((args.run / "normalization.json").read_text(encoding="utf-8"))
+        name = meta["model"]
+        if meta["base_sha256"] != SHA[name] or "best_step" not in meta:
+            cli.error("Check base revision and wait for the first fine-tuned checkpoint")
+        policy = build(name, args.base, args.device)
+        restore_layout(policy, meta)
+        step = args.step if args.step is not None else meta["best_step"]
+        weights = args.run / "best.safetensors"
+        if args.step is not None:
+            weights = args.run / "checkpoints" / f"step-{step:06d}.safetensors"
+            if step <= 0 or not weights.is_file() or step not in {v["step"] for v in meta["validation"]}:
+                cli.error(f"No saved checkpoint for step {step}")
+        load_expert(policy, weights)
     policy.eval()
     data = Dataset(args.data, args.cache, args.base, policy, device=args.device, gpu_cache=False, stats=stats)
     rows = np.flatnonzero((data.ep == args.episode) & (data.frame == args.frame))
