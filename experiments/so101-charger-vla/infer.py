@@ -8,6 +8,7 @@ import numpy as np
 import torch
 
 from common import SHA, Dataset, build, load_expert, predict, save_json, tokens
+from lora import restore_layout
 
 
 def trace_flow(model, sample, data):
@@ -101,6 +102,7 @@ def main():
     cli.add_argument("--episode", type=int, default=14)
     cli.add_argument("--frame", type=int, default=350)
     cli.add_argument("--seed", type=int, default=42)
+    cli.add_argument("--step", type=int, help="Load a specific saved step instead of the best one")
     cli.add_argument(
         "--trace", action="store_true", help="Follow the first gripper target through the flow steps"
     )
@@ -122,13 +124,20 @@ def main():
     torch.set_num_threads(4)
     torch.manual_seed(args.seed)
     policy = build(name, args.base, args.device)
-    load_expert(policy, args.run / "best.safetensors")
+    restore_layout(policy, meta)
+    step = args.step if args.step is not None else meta["best_step"]
+    weights = args.run / "best.safetensors"
+    if args.step is not None:
+        weights = args.run / "checkpoints" / f"step-{step:06d}.safetensors"
+        if step <= 0 or not weights.is_file() or step not in {v["step"] for v in meta["validation"]}:
+            cli.error(f"No saved checkpoint for step {step}")
+    load_expert(policy, weights)
     policy.eval()
     data = Dataset(args.data, args.cache, args.base, policy, device=args.device, gpu_cache=False, stats=stats)
     rows = np.flatnonzero((data.ep == args.episode) & (data.frame == args.frame))
     if len(rows) != 1:
         cli.error("Invalid episode or frame index (both start at zero)")
-    result = dict(model=name, step=meta["best_step"], episode=args.episode, frame=args.frame, seed=args.seed)
+    result = dict(model=name, step=step, episode=args.episode, frame=args.frame, seed=args.seed)
     result.update(replay(policy, data, args.base, int(rows[0]), args.seed, args.compare_text, args.trace))
     print(name, "step", result["step"], "shape", result["shape"], "task", result["task"])
     if args.trace:
