@@ -19,7 +19,7 @@
 | [SO‑101 抓放充电头](experiments/so101-charger-act/README.md) | ACT | 数据和代码已公开，完成离线验证，待测真机成功率 |
 | [SO‑101 抓放充电头](experiments/so101-charger-diffusion/README.md) | Diffusion Policy | [夹爪去噪入门](experiments/so101-charger-diffusion/learning-notes.md) · [和 ACT 的结构对比](experiments/so101-charger-diffusion/model-details.md) · [50,000 步验证结果](experiments/so101-charger-diffusion/results.md) |
 | [SO‑101 抓放充电头](experiments/so101-charger-smolvla/README.md) | SmolVLA | 追踪第一行的夹爪目标，固定相机和噪声，把指令里的蓝垫换成红垫 |
-| [SO‑101 抓放充电头](experiments/so101-charger-pi05/README.md) | π0.5 | 看懂 6 个关节位置如何进入文本，比较微调前后的动作预测 |
+| [SO‑101 抓放充电头](experiments/so101-charger-pi05/README.md) | π0.5 | [从夹爪学 Flow Matching](experiments/so101-charger-pi05/learning-notes.md) · 看懂 6 个关节位置如何进入文本，比较微调前后的动作预测 |
 | [1,500 步够用吗？](experiments/so101-charger-vla/long-run.md) | SmolVLA、π0.5 | 从基模分别做动作专家微调和 LoRA，比较 5,000 步验证曲线、最佳检查点及训练成本 |
 | [LoRA 的 Rank 越大越好吗？](experiments/so101-charger-vla/pi05-rank.md) | π0.5 | 对比 Rank 16、32 和 64 的验证误差、参数量及训练成本，附复现命令 |
 

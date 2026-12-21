@@ -2,7 +2,7 @@
 
 [训练和离线推理](../so101-charger-vla/README.md) · [验证结果](../so101-charger-vla/results.md) · [SmolVLA 实验](../so101-charger-smolvla/README.md)
 
-[LoRA 的 Rank 越大越好吗？](../so101-charger-vla/pi05-rank.md)
+[Flow Matching 学习回顾：一张动作表为什么要改 10 轮？](learning-notes.md) · [LoRA 的 Rank 越大越好吗？](../so101-charger-vla/pi05-rank.md)
 
 **π0.5 怎么知道机械臂现在的位置？** 这次用 [lerobot/pi05_base](https://huggingface.co/lerobot/pi05_base) 微调动作专家。在[共用代码目录](../so101-charger-vla/)设置 `$model = 'pi05'`。和 SmolVLA 相比，最容易观察到的一处差异是关节状态如何进入模型。SmolVLA 给状态单独留了一个位置。这里把 6 个位置值转成整数，和任务描述一起分词。
 
