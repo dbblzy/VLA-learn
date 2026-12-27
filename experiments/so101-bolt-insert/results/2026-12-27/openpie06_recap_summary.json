@@ -1,0 +1,377 @@
+{
+  "model": "OpenPIE-0.6+RECAP",
+  "kind": "offline_bootstrap_recap_style",
+  "task": "Pick up the white bolt and insert it into the white hole",
+  "why_not_online_recap": "dataset has successful demonstrations only; no rollout success/failure/reward labels",
+  "value_model": "small MLP predicts remaining frames from normalized state and progress",
+  "advantage_proxy": "predicted one-step decrease in remaining-time value minus training median",
+  "validation_episodes": [
+    4,
+    9,
+    14,
+    19,
+    24,
+    29,
+    34,
+    39,
+    44,
+    49
+  ],
+  "value_rmse_frames": 108.3968276977539,
+  "progress_baseline": 0.001085042953491211,
+  "progress_std": 0.001567778643220663,
+  "policy_steps": 1500,
+  "policy_batch": 2,
+  "validation": [
+    {
+      "step": 0,
+      "start_frames": 128,
+      "valid_values_8": 6144,
+      "normalized_action_mae_8": 1.0718053830829224,
+      "per_joint_mae": [
+        0.9413751844156195,
+        0.9516265925517473,
+        1.6109568076417418,
+        0.8877486470017857,
+        1.271597895182083,
+        0.7675271717045575
+      ]
+    },
+    {
+      "step": 500,
+      "start_frames": 128,
+      "valid_values_8": 6144,
+      "normalized_action_mae_8": 1.0443067261344603,
+      "per_joint_mae": [
+        0.8574944573122139,
+        0.8913058294840539,
+        1.5984612546326389,
+        1.1083484939210848,
+        1.2324907209622324,
+        0.5777396004945388
+      ]
+    },
+    {
+      "step": 1000,
+      "start_frames": 128,
+      "valid_values_8": 6144,
+      "normalized_action_mae_8": 0.9789338929182421,
+      "per_joint_mae": [
+        0.7808410377355415,
+        0.8536476797573869,
+        1.4926863912751287,
+        1.008846874123492,
+        1.1051880923459976,
+        0.6323932822719058
+      ]
+    },
+    {
+      "step": 1500,
+      "start_frames": 128,
+      "valid_values_8": 6144,
+      "normalized_action_mae_8": 0.9656563459229274,
+      "per_joint_mae": [
+        0.6434728667013587,
+        0.8668780969510408,
+        1.5737438392770855,
+        0.9047984788916779,
+        1.1943911774028173,
+        0.6106536163135843
+      ]
+    }
+  ],
+  "timings": [
+    {
+      "step": 1,
+      "count": 1,
+      "mean_loss": 0.6296346783638,
+      "mean_advantage": 0.05161967873573303,
+      "mean_weight": 0.9999999403953552,
+      "seconds": 40.742780371103436,
+      "ms_per_step": 40742.780371103436
+    },
+    {
+      "step": 10,
+      "count": 9,
+      "mean_loss": 0.5713674856556786,
+      "mean_advantage": -0.09785494208335876,
+      "mean_weight": 1.0,
+      "seconds": 6.645636277273297,
+      "ms_per_step": 738.4040308081442
+    },
+    {
+      "step": 50,
+      "count": 40,
+      "mean_loss": 0.660609346628189,
+      "mean_advantage": -1.3485174179077148,
+      "mean_weight": 1.0,
+      "seconds": 28.82376632792875,
+      "ms_per_step": 720.5941581982188
+    },
+    {
+      "step": 100,
+      "count": 50,
+      "mean_loss": 0.6615986585617065,
+      "mean_advantage": -1.130813717842102,
+      "mean_weight": 0.9999999403953552,
+      "seconds": 36.09730769600719,
+      "ms_per_step": 721.9461539201438
+    },
+    {
+      "step": 150,
+      "count": 50,
+      "mean_loss": 0.5951028853654862,
+      "mean_advantage": -0.06163279712200165,
+      "mean_weight": 1.0,
+      "seconds": 36.14465575804934,
+      "ms_per_step": 722.8931151609868
+    },
+    {
+      "step": 200,
+      "count": 50,
+      "mean_loss": 0.5778035777807236,
+      "mean_advantage": 0.061844274401664734,
+      "mean_weight": 0.9999999403953552,
+      "seconds": 36.02948780404404,
+      "ms_per_step": 720.5897560808808
+    },
+    {
+      "step": 250,
+      "count": 50,
+      "mean_loss": 0.6248263925313949,
+      "mean_advantage": -0.005046963691711426,
+      "mean_weight": 0.9999999403953552,
+      "seconds": 36.155892414972186,
+      "ms_per_step": 723.1178482994437
+    },
+    {
+      "step": 300,
+      "count": 50,
+      "mean_loss": 0.6334122192859649,
+      "mean_advantage": 0.5160731077194214,
+      "mean_weight": 1.0,
+      "seconds": 36.115668387152255,
+      "ms_per_step": 722.3133677430451
+    },
+    {
+      "step": 350,
+      "count": 50,
+      "mean_loss": 0.5767381379008293,
+      "mean_advantage": -1.0850536823272705,
+      "mean_weight": 1.0,
+      "seconds": 36.173224735073745,
+      "ms_per_step": 723.4644947014749
+    },
+    {
+      "step": 400,
+      "count": 50,
+      "mean_loss": 0.5414671570062637,
+      "mean_advantage": -1.1253509521484375,
+      "mean_weight": 0.9999999403953552,
+      "seconds": 36.028324427083135,
+      "ms_per_step": 720.5664885416627
+    },
+    {
+      "step": 450,
+      "count": 50,
+      "mean_loss": 0.5006806302070618,
+      "mean_advantage": 0.004353120923042297,
+      "mean_weight": 1.0,
+      "seconds": 36.166648068930954,
+      "ms_per_step": 723.3329613786191
+    },
+    {
+      "step": 500,
+      "count": 50,
+      "mean_loss": 0.5047326257824898,
+      "mean_advantage": -2.3683741092681885,
+      "mean_weight": 1.0,
+      "seconds": 36.11071312101558,
+      "ms_per_step": 722.2142624203116
+    },
+    {
+      "step": 550,
+      "count": 50,
+      "mean_loss": 0.5101574671268463,
+      "mean_advantage": 0.09818761795759201,
+      "mean_weight": 1.0,
+      "seconds": 78.29766269540414,
+      "ms_per_step": 1565.9532539080828
+    },
+    {
+      "step": 600,
+      "count": 50,
+      "mean_loss": 0.49344424486160277,
+      "mean_advantage": -0.18157176673412323,
+      "mean_weight": 1.0,
+      "seconds": 36.02549687027931,
+      "ms_per_step": 720.5099374055862
+    },
+    {
+      "step": 650,
+      "count": 50,
+      "mean_loss": 0.4353972581028938,
+      "mean_advantage": -0.8553171753883362,
+      "mean_weight": 1.0,
+      "seconds": 36.241457630414516,
+      "ms_per_step": 724.8291526082903
+    },
+    {
+      "step": 700,
+      "count": 50,
+      "mean_loss": 0.41682973355054853,
+      "mean_advantage": -0.09057439863681793,
+      "mean_weight": 1.0,
+      "seconds": 36.17430953402072,
+      "ms_per_step": 723.4861906804144
+    },
+    {
+      "step": 750,
+      "count": 50,
+      "mean_loss": 0.4387705293297768,
+      "mean_advantage": -0.011391296982765198,
+      "mean_weight": 1.0,
+      "seconds": 36.36080430261791,
+      "ms_per_step": 727.2160860523582
+    },
+    {
+      "step": 800,
+      "count": 50,
+      "mean_loss": 0.4438759887218475,
+      "mean_advantage": -0.16045483946800232,
+      "mean_weight": 1.0,
+      "seconds": 36.23751348629594,
+      "ms_per_step": 724.7502697259188
+    },
+    {
+      "step": 850,
+      "count": 50,
+      "mean_loss": 0.4506086653470993,
+      "mean_advantage": -0.1968599557876587,
+      "mean_weight": 1.0,
+      "seconds": 36.348337463103235,
+      "ms_per_step": 726.9667492620647
+    },
+    {
+      "step": 900,
+      "count": 50,
+      "mean_loss": 0.4413339182734489,
+      "mean_advantage": 0.23881816864013672,
+      "mean_weight": 1.0,
+      "seconds": 36.32048496603966,
+      "ms_per_step": 726.4096993207932
+    },
+    {
+      "step": 950,
+      "count": 50,
+      "mean_loss": 0.37271723240613935,
+      "mean_advantage": -0.10041169822216034,
+      "mean_weight": 1.0,
+      "seconds": 36.090614100918174,
+      "ms_per_step": 721.8122820183635
+    },
+    {
+      "step": 1000,
+      "count": 50,
+      "mean_loss": 0.4232039996981621,
+      "mean_advantage": 0.24314755201339722,
+      "mean_weight": 1.0,
+      "seconds": 36.139245870988816,
+      "ms_per_step": 722.7849174197763
+    },
+    {
+      "step": 1050,
+      "count": 50,
+      "mean_loss": 0.45578309208154677,
+      "mean_advantage": -0.4431059956550598,
+      "mean_weight": 1.0,
+      "seconds": 78.44461336173117,
+      "ms_per_step": 1568.8922672346234
+    },
+    {
+      "step": 1100,
+      "count": 50,
+      "mean_loss": 0.44545267164707186,
+      "mean_advantage": -0.5576059222221375,
+      "mean_weight": 1.0,
+      "seconds": 36.18800887092948,
+      "ms_per_step": 723.7601774185896
+    },
+    {
+      "step": 1150,
+      "count": 50,
+      "mean_loss": 0.44323036521673204,
+      "mean_advantage": -0.25503605604171753,
+      "mean_weight": 1.0,
+      "seconds": 36.25814408995211,
+      "ms_per_step": 725.1628817990422
+    },
+    {
+      "step": 1200,
+      "count": 50,
+      "mean_loss": 0.4551884725689888,
+      "mean_advantage": -0.25923413038253784,
+      "mean_weight": 1.0,
+      "seconds": 36.143902407959104,
+      "ms_per_step": 722.8780481591821
+    },
+    {
+      "step": 1250,
+      "count": 50,
+      "mean_loss": 0.42299375355243685,
+      "mean_advantage": 0.08298495411872864,
+      "mean_weight": 1.0,
+      "seconds": 36.27582385390997,
+      "ms_per_step": 725.5164770781994
+    },
+    {
+      "step": 1300,
+      "count": 50,
+      "mean_loss": 0.44786440014839174,
+      "mean_advantage": 1.018675684928894,
+      "mean_weight": 1.0,
+      "seconds": 36.27262279903516,
+      "ms_per_step": 725.4524559807032
+    },
+    {
+      "step": 1350,
+      "count": 50,
+      "mean_loss": 0.40277192652225496,
+      "mean_advantage": -0.2461319863796234,
+      "mean_weight": 1.0,
+      "seconds": 36.12557090399787,
+      "ms_per_step": 722.5114180799574
+    },
+    {
+      "step": 1400,
+      "count": 50,
+      "mean_loss": 0.381567499935627,
+      "mean_advantage": 0.12666350603103638,
+      "mean_weight": 1.0,
+      "seconds": 35.96082589076832,
+      "ms_per_step": 719.2165178153664
+    },
+    {
+      "step": 1450,
+      "count": 50,
+      "mean_loss": 0.35083873599767684,
+      "mean_advantage": 0.3480074107646942,
+      "mean_weight": 1.0,
+      "seconds": 36.43423485988751,
+      "ms_per_step": 728.6846971977502
+    },
+    {
+      "step": 1500,
+      "count": 50,
+      "mean_loss": 0.38357374757528306,
+      "mean_advantage": -0.11339978128671646,
+      "mean_weight": 1.0,
+      "seconds": 36.95600754022598,
+      "ms_per_step": 739.1201508045197
+    }
+  ],
+  "complete": true,
+  "best_step": 1500,
+  "peak_memory_bytes": 41522902528,
+  "wall_seconds": 1269.8315739501268
+}

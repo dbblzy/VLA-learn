@@ -66,7 +66,7 @@ def train_value(value, data, steps: int, batch: int, lr: float, seed: int):
     plan = plan[:steps * batch].view(steps, batch).cuda()
     history=[]
     for step, rows in enumerate(plan, 1):
-        target = (data.last[rows].float() - data.frame_t[rows]) / max_len
+        target = (data.episode_length[rows] - 1.0 - data.frame_t[rows]) / max_len
         pred = value(data.value_features(rows))
         loss = torch.nn.functional.mse_loss(pred, target)
         opt.zero_grad(set_to_none=True); loss.backward(); torch.nn.utils.clip_grad_norm_(value.parameters(), 1.0); opt.step()
@@ -77,7 +77,7 @@ def train_value(value, data, steps: int, batch: int, lr: float, seed: int):
     with torch.no_grad():
         rows = data.val.cuda()
         pred = value(data.value_features(rows)) * max_len
-        target = data.last[rows].float() - data.frame_t[rows]
+        target = data.episode_length[rows] - 1.0 - data.frame_t[rows]
         rmse = torch.sqrt(torch.mean((pred - target) ** 2)).item()
     return history, max_len, rmse
 
@@ -163,3 +163,4 @@ def main() -> None:
 
 if __name__ == "__main__":
     main()
+

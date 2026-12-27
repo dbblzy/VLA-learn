@@ -8,6 +8,11 @@ The dataset is kept in [`dataset/`](dataset/) in LeRobot v3 format. The code in
 [`code/`](code/) is runnable on the training server after the local cache and
 model paths are prepared.
 
+> **Model naming note.** `OpenPIE-0.6` in this experiment refers to the
+> community checkpoint/implementation from `exla-ai/openpie-0.6`. It is not an
+> official Physical Intelligence π0.6 checkpoint. The experiment is therefore
+> recorded as **OpenPIE-0.6**, not as an official π0.6 reproduction.
+
 ## Dataset and split
 
 - 50 episodes, 33,319 frames, 30 FPS
@@ -22,8 +27,8 @@ same demonstration into train and validation.
 
 ## Server run layout
 
-The current run is on `lizhiyao@36.150.165.77` (`node5`) using an A800 80 GB.
-Generated files are outside Git at:
+The run was performed on `lizhiyao@36.150.165.77` (`node5`) using an A800 80 GB,
+primarily on `GPU7`. Generated files are outside Git at:
 
 ```text
 /data/personal/lizhiyao/VLA-learn-runs/so101-bolt-insert-20261227/
@@ -78,14 +83,40 @@ trains a small remaining-time value model from demonstration progress and uses
 its predicted one-step progress to reweight the policy loss. It must not be
 presented as a full online RECAP reproduction.
 
+The remaining-time target is the local number of frames left in the episode:
+`episode_length - 1 - frame_index`. This detail matters because the dataset's
+`episode_index` and `frame_index` use different coordinate systems.
+
+## Results — 2026-12-27
+
+The JSON files in [`results/2026-12-27/`](results/2026-12-27/) are the raw small
+summaries copied from the server. The validation metric is normalized action
+MAE over the first eight predicted action steps. For the OpenPIE stages the
+reported evaluation used the first 128 held-out validation starts to keep
+sampling time manageable; π0.5 used all 1,431 held-out starts. Therefore the
+numbers are useful for tracking each run, but should not be treated as a
+perfect apples-to-apples ranking across stages.
+
+| Stage | Training steps | Best step | Validation MAE | Wall time | Peak training memory |
+|---|---:|---:|---:|---:|---:|
+| π0.5 | 5,000 | 5,000 | 0.081343 | 136.6 min | 68.87 GB |
+| OpenPIE-0.6 behavior cloning | 3,000 | 3,000 | 1.076543 | 38.3 min | 41.53 GB |
+| OpenPIE-0.6 + offline/bootstrap RECAP-style | 1,500 | 1,500 | 0.965656 | 21.2 min | 41.52 GB |
+
+The offline/bootstrap value model reached a validation remaining-frame RMSE of
+`108.40` frames, with a maximum episode length of `1,171` frames. This is a
+small auxiliary value model, not the 1.31B OpenPIE value checkpoint and not an
+online reward/value model trained from robot rollouts.
+
 ## Reproducing on the server
 
 ```bash
 # Environment used for Pi0.5
-/data/personal/lizhiyao/VLA-learn-runs/so101-dp-20261214/.venv/bin/python
+export PI_PY=/data/personal/lizhiyao/VLA-learn-runs/so101-dp-20261214/.venv/bin/python
 
 # Environment used for OpenPIE/FLA
-/data/personal/lizhiyao/miniconda3/envs/vla-fla/bin/python
+export FLA_PY=/data/personal/lizhiyao/miniconda3/envs/vla-fla/bin/python
+export PYTHONPATH=/data/personal/lizhiyao/VLA-learn-runs/so101-vla-20261214/pi_deps:/data/personal/lizhiyao/work/fla/src:$PWD/code
 ```
 
 Create the RGB cache:
@@ -106,14 +137,40 @@ CUDA_VISIBLE_DEVICES=7 $PI_PY code/train_pi05_insert.py \
   --steps 5000 --batch 16 --eval-every 1000
 ```
 
-OpenPIE stages use `PYTHONPATH` containing the FLA source and the pinned
-Transformers patch from the previous SO-101 environment:
+Run OpenPIE-0.6 behavior cloning:
 
 ```bash
-export PYTHONPATH=/data/personal/lizhiyao/VLA-learn-runs/so101-vla-20261214/pi_deps:/data/personal/lizhiyao/work/fla/src:$PWD/code
+CUDA_VISIBLE_DEVICES=7 $FLA_PY code/train_openpie06.py \
+  --policy models/openpie-0.6/policy.safetensors \
+  --base /data/personal/lizhiyao/VLA-learn-runs/so101-vla-20261214/base \
+  --data /data/personal/lizhiyao/work/vla-insert/dataset \
+  --cache cache/rgb.npy --out runs/openpie06 \
+  --steps 3000 --batch 2 --eval-every 1000 --eval-limit 128 --lr 1e-5
 ```
 
-The exact commands and resulting metrics are recorded in `summary.json` files
-next to each run when the stages finish. Final trainable adapters are copied
-back to the local machine; large base checkpoints are stored under
-`D:\VLA-models\openpie-0.6` and are not uploaded to GitHub.
+Run the offline/bootstrap RECAP-style stage from the OpenPIE adapter:
+
+```bash
+CUDA_VISIBLE_DEVICES=7 $FLA_PY code/train_openpie06_recap.py \
+  --policy models/openpie-0.6/policy.safetensors \
+  --policy-adapter runs/openpie06/best_trainable.safetensors \
+  --base /data/personal/lizhiyao/VLA-learn-runs/so101-vla-20261214/base \
+  --data /data/personal/lizhiyao/work/vla-insert/dataset \
+  --cache cache/rgb.npy --out runs/openpie06-recap \
+  --value-steps 1000 --value-batch 256 \
+  --policy-steps 1500 --policy-batch 2 --eval-every 500 --eval-limit 128 \
+  --value-lr 1e-3 --policy-lr 5e-6
+```
+
+The final trainable adapters are copied back to the local machine under:
+
+```text
+D:\VLA-models\so101-bolt-insert-20261227\
+├── pi05\
+├── openpie06\
+└── openpie06-recap\
+```
+
+The large base checkpoints and trainable adapters are intentionally **not**
+uploaded to GitHub. Only code, small metric summaries, and documentation are
+tracked in this repository.

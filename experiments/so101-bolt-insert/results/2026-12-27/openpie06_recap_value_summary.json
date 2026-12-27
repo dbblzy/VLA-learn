@@ -1,0 +1,53 @@
+{
+  "kind": "offline_bootstrap_remaining_time_value",
+  "input": "normalized six-joint state + episode progress",
+  "value_steps": 1000,
+  "value_rmse_frames": 108.3968276977539,
+  "max_episode_length": 1171.0,
+  "history": [
+    {
+      "step": 1,
+      "loss": 0.144985169172287
+    },
+    {
+      "step": 100,
+      "loss": 0.005349896382540464
+    },
+    {
+      "step": 200,
+      "loss": 0.00440877303481102
+    },
+    {
+      "step": 300,
+      "loss": 0.0037309282924979925
+    },
+    {
+      "step": 400,
+      "loss": 0.004799654707312584
+    },
+    {
+      "step": 500,
+      "loss": 0.004912710748612881
+    },
+    {
+      "step": 600,
+      "loss": 0.003871101653203368
+    },
+    {
+      "step": 700,
+      "loss": 0.00363058946095407
+    },
+    {
+      "step": 800,
+      "loss": 0.004711084999144077
+    },
+    {
+      "step": 900,
+      "loss": 0.003990438766777515
+    },
+    {
+      "step": 1000,
+      "loss": 0.004288788884878159
+    }
+  ]
+}
