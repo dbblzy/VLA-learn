@@ -1,0 +1,8 @@
+# Generated caches and runtime outputs are intentionally not committed.
+code/__pycache__/
+runs/
+cache/
+models/
+*.log
+*.pid
+*.safetensors

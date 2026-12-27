@@ -1,37 +1,119 @@
-# SO-101 螺栓插孔
+# SO-101 bolt insertion: π0.5 → OpenPIE-0.6 → OpenPIE-0.6 + RECAP
 
-用 SO-101 单臂采集的白色螺栓插孔示范数据。任务是抓起左侧白色螺栓并插入右侧白色孔座。
+This experiment uses the 50-episode SO-101 bolt-insertion demonstrations:
 
-任务指令：
+> Pick up the white bolt and insert it into the white hole
 
-`Pick up the white bolt and insert it into the white hole`
+The dataset is kept in [`dataset/`](dataset/) in LeRobot v3 format. The code in
+[`code/`](code/) is runnable on the training server after the local cache and
+model paths are prepared.
 
-## 数据结构
+## Dataset and split
 
-数据集位于 [`dataset/`](dataset/)，采用 LeRobot v3 数据集格式：
+- 50 episodes, 33,319 frames, 30 FPS
+- Two cameras: `observation.images.front` and `observation.images.wrist`
+- State/action: six SO-101 joint values
+- Action horizon: 50 steps
+- Validation episodes: `4, 9, 14, 19, 24, 29, 34, 39, 44, 49`
+- Training episodes: the other 40 episodes
 
-- `data/chunk-000/file-000.parquet`：50 条轨迹的状态、动作和索引
-- `meta/`：数据集信息、统计量和任务文本
-- `videos/`：正面与腕部两路 MP4，使用 Git LFS 存储
+Validation is held out by whole episode, not by randomly mixing frames from the
+same demonstration into train and validation.
 
-## 采集配置
+## Server run layout
 
-| 项目 | 配置 |
-| --- | --- |
-| 机械臂 | SO-101 follower，6 维状态与动作 |
-| 遥操作 | SO-101 leader |
-| 相机 | 正面 `Web Camera` 640×360，腕部 `2M` 640×480 |
-| 帧率 | 30 FPS |
-| 示范数量 | 50 条 |
-| 每条最长录制时间 | 60 秒 |
-| 复位时间 | 15 秒 |
-| 控制方式 | 人工遥操作，按右方向键提前结束当前轨迹 |
+The current run is on `lizhiyao@36.150.165.77` (`node5`) using an A800 80 GB.
+Generated files are outside Git at:
 
-## 数据校验
+```text
+/data/personal/lizhiyao/VLA-learn-runs/so101-bolt-insert-20261227/
+├── cache/rgb.npy
+├── models/openpie-0.6/policy.safetensors
+├── models/openpie-0.6/value_fn.safetensors
+├── runs/pi05/
+├── runs/openpie06/
+└── runs/openpie06-recap/
+```
 
-- 50 条轨迹，共 33,319 帧，总时长 1,110.63 秒
-- 单条轨迹时长 14.43–39.03 秒，平均 22.21 秒
-- 正面和腕部视频均为 33,319 帧，与 Parquet 行数一致
-- 状态和动作全部为有限值，每条轨迹的 `frame_index` 连续
-- 抽查全部轨迹结束画面及完整轨迹流程，未见明显空录或坏帧
-- 每条起始姿态存在一定差异：大臂范围约 28.7°，腕部俯仰范围约 27.6°
+The generated RGB cache is resized to `(2, 33319, 192, 256, 3)` and is not
+committed. OpenPIE-0.6 base files are also kept out of Git because they are
+multi-gigabyte model files.
+
+## Important action-space adapter
+
+OpenPIE-0.6's released checkpoint uses 14 state/action dimensions. SO-101 has
+six. This experiment uses the explicit adapter:
+
+```text
+SO-101 normalized state/action [d0..d5]
+        → OpenPIE dimensions [d0..d5, 0, 0, 0, 0, 0, 0, 0, 0]
+        → loss is computed only on dimensions d0..d5
+```
+
+For OpenPIE image inputs, the front camera is `base_0_rgb` and the wrist camera
+is supplied to both wrist slots because this robot has one wrist camera. This
+is an adaptation for the SO-101 experiment, not a claim that the 14-D dual-arm
+semantics are identical.
+
+## Training stages
+
+### 1. π0.5
+
+`train_pi05_insert.py` fine-tunes the local Pi0.5 action expert while freezing
+the vision/language backbone. It saves the best and final trainable expert
+weights plus normalization and validation JSON.
+
+### 2. OpenPIE-0.6
+
+`train_openpie06.py` loads `exla-ai/openpie-0.6/policy.safetensors`, verifies
+that the FLA PyTorch architecture can load it, freezes the PaliGemma backbone,
+and fine-tunes the 2B action expert using the six-dimensional adapter above.
+
+### 3. OpenPIE-0.6 + RECAP
+
+`train_openpie06_recap.py` is labeled **offline/bootstrap RECAP-style**. The
+current data contains successful demonstrations only; it does not contain
+online rollouts, failures, rewards, or human takeovers. The script therefore
+trains a small remaining-time value model from demonstration progress and uses
+its predicted one-step progress to reweight the policy loss. It must not be
+presented as a full online RECAP reproduction.
+
+## Reproducing on the server
+
+```bash
+# Environment used for Pi0.5
+/data/personal/lizhiyao/VLA-learn-runs/so101-dp-20261214/.venv/bin/python
+
+# Environment used for OpenPIE/FLA
+/data/personal/lizhiyao/miniconda3/envs/vla-fla/bin/python
+```
+
+Create the RGB cache:
+
+```bash
+$PI_PY code/prepare_rgb_cache.py \
+  --data /data/personal/lizhiyao/work/vla-insert/dataset \
+  --out /data/personal/lizhiyao/VLA-learn-runs/so101-bolt-insert-20261227/cache/rgb.npy
+```
+
+Run the Pi0.5 stage:
+
+```bash
+CUDA_VISIBLE_DEVICES=7 $PI_PY code/train_pi05_insert.py \
+  --base /data/personal/lizhiyao/VLA-learn-runs/so101-vla-20261214/base \
+  --data /data/personal/lizhiyao/work/vla-insert/dataset \
+  --cache cache/rgb.npy --out runs/pi05 \
+  --steps 5000 --batch 16 --eval-every 1000
+```
+
+OpenPIE stages use `PYTHONPATH` containing the FLA source and the pinned
+Transformers patch from the previous SO-101 environment:
+
+```bash
+export PYTHONPATH=/data/personal/lizhiyao/VLA-learn-runs/so101-vla-20261214/pi_deps:/data/personal/lizhiyao/work/fla/src:$PWD/code
+```
+
+The exact commands and resulting metrics are recorded in `summary.json` files
+next to each run when the stages finish. Final trainable adapters are copied
+back to the local machine; large base checkpoints are stored under
+`D:\VLA-models\openpie-0.6` and are not uploaded to GitHub.
